@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
-import type { ItemType } from '@opsck/shared';
+import type { ItemType, SyncMutationKind } from '@opsck/shared';
 import { Carimbo, Folha, PillStatus } from '@opsck/ui';
 import { apiFetch } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
-import { runSyncMutation } from '@/lib/sync/mutate';
+import { getQueue, makeSend, pendingCount } from '@/lib/sync/client';
 import { ExecutionItem, type AnswerState, type AnswerValue, type ExecItem } from '@/components/execution-item';
 
 interface DetailAnswer {
@@ -83,6 +83,54 @@ export default function ExecutionPage() {
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  // Estado de sync offline (S04.2): `offline` = último flush falhou/sem rede;
+  // `pending` = mutações no IndexedDB ainda não confirmadas pelo servidor.
+  const [offline, setOffline] = useState(false);
+  const [pending, setPending] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+
+  // Enfileira uma mutação (offline-first): grava no IndexedDB e tenta sincronizar.
+  async function enqueue(kind: SyncMutationKind, payload: Record<string, unknown>) {
+    await getQueue().enqueue({
+      client_uuid: crypto.randomUUID(),
+      kind,
+      payload,
+      device_time: new Date().toISOString(),
+    });
+    setPending(await pendingCount());
+  }
+
+  // Envia o lote pendente e concilia (refetch traz os resultados do servidor).
+  async function doSync() {
+    if (!token) return;
+    setSyncing(true);
+    try {
+      const { accepted } = await getQueue().flush(makeSend(token));
+      setOffline(false);
+      if (accepted > 0) await detailQ.refetch();
+    } catch {
+      setOffline(true); // sem rede / servidor fora: mutações ficam salvas p/ retry
+    } finally {
+      setSyncing(false);
+      setPending(await pendingCount());
+    }
+  }
+  const doSyncRef = useRef(doSync);
+  doSyncRef.current = doSync;
+
+  // Dreno na montagem + ao reconectar + retry periódico enquanto houver pendência.
+  useEffect(() => {
+    void doSyncRef.current();
+    const onOnline = () => void doSyncRef.current();
+    window.addEventListener('online', onOnline);
+    const iv = setInterval(() => {
+      if (navigator.onLine) void doSyncRef.current();
+    }, 5000);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      clearInterval(iv);
+    };
+  }, []);
 
   // Hidrata o estado local com as respostas já dadas (retomar execução).
   const detail = detailQ.data;
@@ -121,31 +169,13 @@ export default function ExecutionPage() {
     const value = valueOverride !== undefined ? valueOverride : st?.value ?? null;
     if (!isAnswered(type, value)) return; // não grava resposta vazia
     const note = st?.note?.trim() ? st.note.trim() : null;
+    // Otimista: "salvo no aparelho" na hora (RN-E07); o ✓ do servidor vem no refetch.
     setAnswers((p) => ({
       ...p,
-      [itemId]: { ...(p[itemId] ?? EMPTY), value, saving: true, error: false },
+      [itemId]: { ...(p[itemId] ?? EMPTY), value, saved: true, saving: false, error: false },
     }));
-    try {
-      const out = await runSyncMutation(
-        'execution.answer',
-        { execution_id: id, item_id: itemId, value, note },
-        token,
-      );
-      const result = (out.entity as { result?: 'pass' | 'fail' | 'na' } | undefined)?.result ?? null;
-      setAnswers((p) => ({
-        ...p,
-        [itemId]: {
-          ...(p[itemId] ?? EMPTY),
-          value,
-          result,
-          saving: false,
-          saved: out.status !== 'rejected',
-          error: out.status === 'rejected',
-        },
-      }));
-    } catch {
-      setAnswers((p) => ({ ...p, [itemId]: { ...(p[itemId] ?? EMPTY), saving: false, error: true } }));
-    }
+    await enqueue('execution.answer', { execution_id: id, item_id: itemId, value, note });
+    void doSyncRef.current();
   }
 
   function onAnswer(item: ExecItem, value: AnswerValue) {
@@ -178,8 +208,8 @@ export default function ExecutionPage() {
 
   async function claim() {
     setClaiming(true);
-    await runSyncMutation('execution.claim', { execution_id: id }, token);
-    await detailQ.refetch();
+    await enqueue('execution.claim', { execution_id: id });
+    await doSyncRef.current();
     setClaiming(false);
   }
 
@@ -187,20 +217,25 @@ export default function ExecutionPage() {
     setCompleting(true);
     setCompleteError(false);
     // RN-E04: conclusão exige assinatura do executor. A assinatura por traço no
-    // canvas + upload chega junto com fotos (S04.2); aqui a confirmação do
-    // executor autenticado é a assinatura, registrada com data/hora no servidor.
-    const out = await runSyncMutation(
-      'execution.complete',
-      { execution_id: id, signature_key: `sig:${meId ?? 'op'}:${Date.now()}` },
-      token,
-    );
-    if (out.status === 'rejected') {
-      setCompleteError(true);
+    // canvas + upload chega junto com fotos (E09); aqui a confirmação do executor
+    // autenticado é a assinatura, registrada com data/hora no servidor.
+    // A conclusão entra na MESMA fila das respostas: a ordem (seq) garante que as
+    // respostas são aplicadas antes do complete. Offline → conclui ao reconectar.
+    await enqueue('execution.complete', {
+      execution_id: id,
+      signature_key: `sig:${meId ?? 'op'}:${Date.now()}`,
+    });
+    try {
+      const { rejected } = await getQueue().flush(makeSend(token));
+      setOffline(false);
+      if (rejected > 0) setCompleteError(true);
+      await detailQ.refetch();
+    } catch {
+      setOffline(true); // sem rede: concluirá ao reconectar (retry automático)
+    } finally {
       setCompleting(false);
-      return;
+      setPending(await pendingCount());
     }
-    await detailQ.refetch();
-    setCompleting(false);
   }
 
   if (!ready) return <p className="p-8 text-aco">{t('loading')}</p>;
@@ -268,8 +303,19 @@ export default function ExecutionPage() {
                   <span className="font-medium text-tinta">
                     {t('progress', { done: answeredCount, total })}
                   </span>
-                  {allAnswered ? <PillStatus tone="conforme">✓ {t('ready')}</PillStatus> : null}
+                  {offline ? (
+                    <PillStatus tone="janela">● {t('offline')}</PillStatus>
+                  ) : pending > 0 || syncing ? (
+                    <PillStatus tone="neutro">◷ {t('syncPending')}</PillStatus>
+                  ) : allAnswered ? (
+                    <PillStatus tone="conforme">✓ {t('ready')}</PillStatus>
+                  ) : (
+                    <PillStatus tone="conforme">✓ {t('allSaved')}</PillStatus>
+                  )}
                 </div>
+                {offline ? (
+                  <p className="mt-1 text-xs text-janela">{t('savedOnDevice')}</p>
+                ) : null}
                 <div className="mt-1.5 h-2 overflow-hidden rounded-pill bg-aco/15">
                   <div
                     className="h-full rounded-pill bg-conforme transition-all"
@@ -304,6 +350,8 @@ export default function ExecutionPage() {
               </button>
               {!allAnswered ? (
                 <p className="mt-2 text-center text-xs text-aco">{t('completeHint')}</p>
+              ) : offline ? (
+                <p className="mt-2 text-center text-xs text-janela">{t('completeOffline')}</p>
               ) : null}
             </>
           ) : null}
