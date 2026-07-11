@@ -350,6 +350,7 @@ model Execution {
   organizationId    String
   unitId            String
   scheduleId        String?
+  occurrenceLabel   String? // rótulo da ocorrência/turno (RN-D02)
   templateVersionId String
   status            ExecutionStatus @default(scheduled)
   scheduledDate     DateTime        @db.Date
@@ -378,6 +379,8 @@ model Execution {
   answers         Answer[]
   issues          Issue[]
 
+  // Idempotência da materialização (RN-D04): uma execução por agendamento×data×janela.
+  @@unique([scheduleId, scheduledDate, windowOpensAt], map: "exec_sched_occ")
   // Índices críticos (doc 04 §3). Variantes parciais com WHERE entram por SQL cru.
   @@index([unitId, status, windowClosesAt]) // fila do operador (consulta mais quente)
   @@index([status, windowOpensAt]) // transições de estado por job
