@@ -30,3 +30,20 @@ export const createTemplateSchema = z.object({
   items: z.array(createItemSchema).min(1),
 });
 export type CreateTemplateDto = z.infer<typeof createTemplateSchema>;
+
+/** Nova versão (RN-C05) usa o mesmo corpo da criação. */
+export const newVersionSchema = createTemplateSchema;
+export type NewVersionDto = CreateTemplateDto;
+
+/** Publicação em unidades/setores (RN-C01). */
+export const publishSchema = z.object({
+  publications: z
+    .array(
+      z.object({
+        unitId: z.string().uuid(),
+        sectorId: z.string().uuid().nullable().optional(),
+      }),
+    )
+    .min(1),
+});
+export type PublishDto = z.infer<typeof publishSchema>;

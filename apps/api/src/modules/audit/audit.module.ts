@@ -1,5 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
+import { AuditService } from './audit.service';
 
-/** Domínio audit (doc 02 / doc 05 §3). Esqueleto — lógica entra nos sprints seguintes. */
-@Module({})
+/** Trilha de auditoria (RN-J01). Global para qualquer domínio registrar eventos. */
+@Global()
+@Module({
+  providers: [AuditService],
+  exports: [AuditService],
+})
 export class AuditModule {}
