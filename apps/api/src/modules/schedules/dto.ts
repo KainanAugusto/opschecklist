@@ -12,6 +12,15 @@ export const createScheduleSchema = z.object({
 });
 export type CreateScheduleDto = z.infer<typeof createScheduleSchema>;
 
+/** Preview sem salvar (S03.1): calcula ocorrências para uma recorrência hipotética. */
+export const previewDryRunSchema = z.object({
+  unitId: z.string().uuid(),
+  recurrence: recurrenceSchema,
+  toleranceMinutes: z.number().int().min(0).max(1440).default(240),
+  days: z.number().int().min(1).max(60).default(7),
+});
+export type PreviewDryRunDto = z.infer<typeof previewDryRunSchema>;
+
 export const updateScheduleSchema = z
   .object({
     recurrence: recurrenceSchema.optional(),

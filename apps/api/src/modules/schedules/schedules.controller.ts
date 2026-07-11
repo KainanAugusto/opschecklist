@@ -17,10 +17,24 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SchedulesService } from './schedules.service';
 import {
   createScheduleSchema,
+  previewDryRunSchema,
   updateScheduleSchema,
   type CreateScheduleDto,
+  type PreviewDryRunDto,
   type UpdateScheduleDto,
 } from './dto';
+
+function serializeOccurrences(
+  occ: { scheduledDate: string; occurrenceLabel: string; windowOpensAt: Date; windowClosesAt: Date; expiresAt: Date }[],
+) {
+  return occ.map((o) => ({
+    scheduledDate: o.scheduledDate,
+    occurrenceLabel: o.occurrenceLabel,
+    windowOpensAt: o.windowOpensAt.toISOString(),
+    windowClosesAt: o.windowClosesAt.toISOString(),
+    expiresAt: o.expiresAt.toISOString(),
+  }));
+}
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin', 'manager')
@@ -51,6 +65,15 @@ export class SchedulesController {
     return this.schedules.create(auth.orgId, auth.userId, dto);
   }
 
+  /** POST /v1/schedules/preview — preview sem salvar (form ao vivo, S03.1). */
+  @Post('preview')
+  async previewDryRun(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(previewDryRunSchema)) dto: PreviewDryRunDto,
+  ) {
+    return { data: serializeOccurrences(await this.schedules.previewDryRun(auth.orgId, dto)) };
+  }
+
   @Get(':id')
   get(@CurrentUser() auth: AuthContext, @Param('id') id: string) {
     return this.schedules.get(auth.orgId, id);
@@ -64,16 +87,7 @@ export class SchedulesController {
     @Query('days') days?: string,
   ) {
     const d = Math.min(Math.max(Number(days) || 7, 1), 60);
-    const occ = await this.schedules.preview(auth.orgId, id, d);
-    return {
-      data: occ.map((o) => ({
-        scheduledDate: o.scheduledDate,
-        occurrenceLabel: o.occurrenceLabel,
-        windowOpensAt: o.windowOpensAt.toISOString(),
-        windowClosesAt: o.windowClosesAt.toISOString(),
-        expiresAt: o.expiresAt.toISOString(),
-      })),
-    };
+    return { data: serializeOccurrences(await this.schedules.preview(auth.orgId, id, d)) };
   }
 
   @Patch(':id')

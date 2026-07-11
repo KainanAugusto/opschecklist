@@ -41,12 +41,20 @@ export default function ModelosPage() {
           </h1>
           <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
         </div>
-        <Link
-          href="/modelos/novo"
-          className="rounded-folha bg-conforme px-4 py-2 font-medium text-loza hover:opacity-90"
-        >
-          {t('new')}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/agendamentos"
+            className="rounded-folha border border-aco/30 px-3 py-2 text-sm text-tinta hover:bg-loza"
+          >
+            Agendamentos
+          </Link>
+          <Link
+            href="/modelos/novo"
+            className="rounded-folha bg-conforme px-4 py-2 font-medium text-loza hover:opacity-90"
+          >
+            {t('new')}
+          </Link>
+        </div>
       </header>
 
       <div className="mt-6 space-y-3">

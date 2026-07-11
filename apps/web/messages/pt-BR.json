@@ -118,5 +118,40 @@
     "actionPublish": "Publicado",
     "actionArchive": "Arquivado",
     "actionDuplicate": "Duplicado"
+  },
+  "schedules": {
+    "title": "Agendamentos",
+    "subtitle": "Quando cada checklist é cobrado.",
+    "new": "Novo agendamento",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar os agendamentos.",
+    "empty": "Nenhum agendamento ainda.",
+    "inactive": "inativo"
+  },
+  "scheduleEditor": {
+    "title": "Novo agendamento",
+    "back": "Voltar",
+    "template": "Modelo",
+    "unit": "Unidade",
+    "select": "Selecione…",
+    "recurrence": "Recorrência",
+    "daily": "Diário",
+    "weekly": "Semanal",
+    "monthly": "Mensal",
+    "weekdays": "Dias da semana",
+    "dayOfMonth": "Dia do mês",
+    "occurrences": "Turnos / janelas",
+    "occurrenceLabel": "Rótulo (ex.: Manhã)",
+    "opens": "Abre",
+    "closes": "Fecha",
+    "addOccurrence": "Adicionar turno",
+    "tolerance": "Tolerância (min)",
+    "pauseDates": "Datas de pausa (AAAA-MM-DD, por vírgula)",
+    "previewBtn": "Ver próximas ocorrências",
+    "previewTitle": "Próximas ocorrências",
+    "previewEmpty": "Nenhuma ocorrência no período.",
+    "save": "Salvar agendamento",
+    "saving": "Salvando…",
+    "saveError": "Não foi possível salvar. Revise os campos."
   }
 }

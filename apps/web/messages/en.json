@@ -118,5 +118,40 @@
     "actionPublish": "Published",
     "actionArchive": "Archived",
     "actionDuplicate": "Duplicated"
+  },
+  "schedules": {
+    "title": "Schedules",
+    "subtitle": "When each checklist is due.",
+    "new": "New schedule",
+    "loading": "Loading…",
+    "loadError": "Could not load schedules.",
+    "empty": "No schedules yet.",
+    "inactive": "inactive"
+  },
+  "scheduleEditor": {
+    "title": "New schedule",
+    "back": "Back",
+    "template": "Template",
+    "unit": "Unit",
+    "select": "Select…",
+    "recurrence": "Recurrence",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "weekdays": "Weekdays",
+    "dayOfMonth": "Day of month",
+    "occurrences": "Shifts / windows",
+    "occurrenceLabel": "Label (e.g. Morning)",
+    "opens": "Opens",
+    "closes": "Closes",
+    "addOccurrence": "Add shift",
+    "tolerance": "Tolerance (min)",
+    "pauseDates": "Pause dates (YYYY-MM-DD, comma-separated)",
+    "previewBtn": "Preview next occurrences",
+    "previewTitle": "Next occurrences",
+    "previewEmpty": "No occurrences in the range.",
+    "save": "Save schedule",
+    "saving": "Saving…",
+    "saveError": "Could not save. Review the fields."
   }
 }

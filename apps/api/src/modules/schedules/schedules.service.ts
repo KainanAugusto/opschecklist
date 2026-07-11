@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { RN, recurrenceSchema } from '@opsck/shared';
+import { RN, recurrenceSchema, type Recurrence } from '@opsck/shared';
 import { Prisma, type Schedule } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -156,6 +156,27 @@ export class SchedulesService {
       created += result.count;
     }
     return created;
+  }
+
+  /** Preview sem persistir (S03.1) — usa o fuso da unidade. */
+  async previewDryRun(
+    orgId: string,
+    dto: { unitId: string; recurrence: Recurrence; toleranceMinutes: number; days: number },
+  ): Promise<Occurrence[]> {
+    const unit = await this.prisma.unit.findFirst({
+      where: { id: dto.unitId, organizationId: orgId },
+      select: { timezone: true },
+    });
+    if (!unit) throw new NotFoundException({ type: 'unit_not_found', title: 'Unidade inexistente' });
+    const from = new Date();
+    const to = new Date(from.getTime() + dto.days * 24 * 60 * 60 * 1000);
+    return computeOccurrences({
+      recurrence: dto.recurrence,
+      toleranceMinutes: dto.toleranceMinutes,
+      timezone: unit.timezone,
+      from,
+      to,
+    });
   }
 
   private async getOwned(orgId: string, id: string) {
