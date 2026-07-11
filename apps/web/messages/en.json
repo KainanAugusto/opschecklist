@@ -1,0 +1,16 @@
+{
+  "landing": {
+    "eyebrow": "From paper to proof",
+    "title": "Your operation's checklist board",
+    "subtitle": "Records who did it, when, with a photo — and turns failures into trackable actions. Works offline on the team's Android phone.",
+    "cta": "Generate my free checklist",
+    "secondary": "Browse templates by segment",
+    "stampTitle": "COMPLETED",
+    "stampWho": "Jean A. — Kitchen",
+    "stampSummary": "18/18 compliant",
+    "sampleUnitLabel": "Downtown Store",
+    "sampleStatusOk": "on time",
+    "sampleStatusLate": "overdue",
+    "sampleStatusMissed": "missed"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "opschecklist",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpsChecklist — checklists operacionais digitais (PWA offline-first). Ver docs/.",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md}\"",
+    "db:migrate": "pnpm --filter @opsck/api exec prisma migrate dev",
+    "db:generate": "pnpm --filter @opsck/api exec prisma generate",
+    "db:seed": "pnpm --filter @opsck/api exec prisma db seed",
+    "db:studio": "pnpm --filter @opsck/api exec prisma studio",
+    "infra:up": "docker compose -f docker-compose.dev.yml up -d",
+    "infra:down": "docker compose -f docker-compose.dev.yml down"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.3"
+  }
+}

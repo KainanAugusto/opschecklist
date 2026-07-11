@@ -1,0 +1,16 @@
+{
+  "landing": {
+    "eyebrow": "Do papel para a prova",
+    "title": "O quadro de checklists da sua operação",
+    "subtitle": "Registra quem executou, quando, com foto — e transforma falhas em ações rastreáveis. Funciona offline no celular Android da equipe.",
+    "cta": "Gerar meu checklist grátis",
+    "secondary": "Ver modelos por segmento",
+    "stampTitle": "CONCLUÍDO",
+    "stampWho": "Jean A. — Cozinha",
+    "stampSummary": "18/18 conformes",
+    "sampleUnitLabel": "Loja Centro",
+    "sampleStatusOk": "no prazo",
+    "sampleStatusLate": "atrasada",
+    "sampleStatusMissed": "perdida"
+  }
+}

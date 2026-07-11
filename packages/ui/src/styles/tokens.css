@@ -1,0 +1,66 @@
+/**
+ * Variáveis de tema (doc 07 §7): light por padrão, dark ("turno-escuro")
+ * ativado por sistema e por toggle. Dark mode é requisito de operação
+ * (cozinha às 5h), não estética — semânticos reequilibrados para contraste.
+ */
+:root {
+  --color-azulejo: #f3f6f5;
+  --color-loza: #ffffff;
+  --color-tinta: #182830;
+  --color-aco: #7e939c;
+  --color-conforme: #177245;
+  --color-reprova: #c0392b;
+  --color-janela: #db9a22;
+  --color-focus: #182830;
+}
+
+:root[data-theme='dark'],
+.dark {
+  --color-azulejo: #0f1b21; /* turno-escuro vira a superfície base */
+  --color-loza: #16252c; /* "folhas" no escuro */
+  --color-tinta: #e7eef0; /* texto claro */
+  --color-aco: #7e939c;
+  --color-conforme: #2e9e5b; /* verde reequilibrado p/ contraste no escuro */
+  --color-reprova: #e15d4e;
+  --color-janela: #e7b24c;
+  --color-focus: #f3f6f5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-azulejo: #0f1b21;
+    --color-loza: #16252c;
+    --color-tinta: #e7eef0;
+    --color-aco: #7e939c;
+    --color-conforme: #2e9e5b;
+    --color-reprova: #e15d4e;
+    --color-janela: #e7b24c;
+    --color-focus: #f3f6f5;
+  }
+}
+
+/**
+ * A estampada do carimbo (doc 07 §3): único momento orquestrado de motion do
+ * app. Desativada sob prefers-reduced-motion — o carimbo aparece estático.
+ */
+@keyframes carimbo-estampa {
+  from {
+    transform: rotate(-2deg) scale(1.15);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-2deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-carimbo {
+  animation: carimbo-estampa 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-carimbo {
+    animation: none;
+  }
+}
+

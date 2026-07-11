@@ -1,0 +1,44 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { PrismaModule } from './common/prisma/prisma.module';
+import { HealthModule } from './health/health.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { OrgsModule } from './modules/orgs/orgs.module';
+import { UnitsModule } from './modules/units/units.module';
+import { UsersModule } from './modules/users/users.module';
+import { TemplatesModule } from './modules/templates/templates.module';
+import { SchedulesModule } from './modules/schedules/schedules.module';
+import { ExecutionsModule } from './modules/executions/executions.module';
+import { SyncModule } from './modules/sync/sync.module';
+import { IssuesModule } from './modules/issues/issues.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { PublicLibraryModule } from './modules/public-library/public-library.module';
+import { AuditModule } from './modules/audit/audit.module';
+
+/**
+ * Composição raiz. Módulos espelham os domínios do doc 02 / doc 05 §3.
+ */
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    HealthModule,
+    AuthModule,
+    OrgsModule,
+    UnitsModule,
+    UsersModule,
+    TemplatesModule,
+    SchedulesModule,
+    ExecutionsModule,
+    SyncModule,
+    IssuesModule,
+    NotificationsModule,
+    BillingModule,
+    ReportsModule,
+    PublicLibraryModule,
+    AuditModule,
+  ],
+})
+export class AppModule {}

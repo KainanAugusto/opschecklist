@@ -1,0 +1,552 @@
+// Modelo de dados do OpsChecklist — doc 04.
+//
+// Convenções (resolvem a inconsistência apontada na avaliação PM, item #1):
+//  - Campo de tenant padronizado em `organizationId` em toda tabela de domínio
+//    (doc 04 §4). Tabelas mapeadas para snake_case plural via @@map.
+//  - IDs: UUID v7 (ordenáveis por tempo; gerados no cliente quando offline,
+//    RN-E07) via @default(uuid(7)); armazenados como texto para aceitar id
+//    gerado no device sem cast. Timestamps timestamptz UTC (doc 04 §5).
+//  - JSONB validado por Zod em packages/shared — o banco não valida a forma.
+//  - Índices parciais do doc 04 §3 (com WHERE) entram por migração SQL crua;
+//    aqui ficam os índices equivalentes que o Prisma expressa.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────── Enums (doc 02/04)
+
+enum Role {
+  admin
+  manager
+  operator
+}
+
+enum UserStatus {
+  active
+  inactive
+  invited
+}
+
+enum Plan {
+  free
+  starter
+  pro
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  unpaid
+  canceled
+  incomplete
+}
+
+enum ItemType {
+  yes_no
+  choice
+  number
+  text
+  photo
+}
+
+enum AnswerResult {
+  pass
+  fail
+  na
+}
+
+enum AnswerOrigin {
+  online
+  offline
+}
+
+enum ExecutionStatus {
+  scheduled
+  available
+  in_progress
+  overdue
+  completed
+  completed_late
+  missed
+}
+
+enum IssueSeverity {
+  critical
+  normal
+}
+
+enum IssueStatus {
+  open
+  in_progress
+  resolved
+  verified
+  cancelled
+}
+
+// ──────────────────────────────────────────────── Identidade e tenancy (doc 04)
+
+model Organization {
+  id          String    @id @default(uuid(7))
+  name        String
+  slug        String    @unique
+  plan        Plan      @default(free)
+  trialEndsAt DateTime? @db.Timestamptz(6)
+  settings    Json      @default("{}") // exigência de foto em NC (RN-G05) etc.
+  locale      String    @default("pt-BR")
+  region      String    @default("us-east-1") // RN-J05
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  units        Unit[]
+  users        User[]
+  subscription Subscription?
+  templates    Template[]
+  invites      Invite[]
+  schedules    Schedule[]
+  executions   Execution[]
+  issues       Issue[]
+  auditLogs    AuditLog[]
+
+  @@map("organizations")
+}
+
+model Unit {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  name           String
+  timezone       String // fuso é a base de todo cálculo temporal (RN-B03)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  organization Organization          @relation(fields: [organizationId], references: [id])
+  sectors      Sector[]
+  userUnits    UserUnit[]
+  kioskDevices KioskDevice[]
+  schedules    Schedule[]
+  executions   Execution[]
+  issues       Issue[]
+  publications TemplatePublication[]
+
+  @@index([organizationId])
+  @@map("units")
+}
+
+model Sector {
+  id       String @id @default(uuid(7))
+  unitId   String
+  name     String
+  position Int    @default(0)
+
+  unit         Unit                  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  schedules    Schedule[]
+  publications TemplatePublication[]
+
+  @@index([unitId])
+  @@map("sectors")
+}
+
+model User {
+  id              String     @id @default(uuid(7))
+  organizationId  String
+  name            String
+  email           String? // nullable p/ operador-PIN (RN-A06)
+  passwordHash    String?
+  role            Role
+  pinHash         String?
+  status          UserStatus @default(invited)
+  locale          String     @default("pt-BR")
+  pseudonymizedAt DateTime?  @db.Timestamptz(6) // RN-J04
+  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
+
+  organization            Organization       @relation(fields: [organizationId], references: [id])
+  userUnits               UserUnit[]
+  notifications           Notification[]
+  notificationPrefs       NotificationPref[]
+  createdTemplates        Template[]         @relation("TemplateCreator")
+  createdTemplateVersions TemplateVersion[]  @relation("TemplateVersionCreator")
+  createdKioskDevices     KioskDevice[]      @relation("KioskCreator")
+  assignedExecutions      Execution[]        @relation("ExecAssignee")
+  completedExecutions     Execution[]        @relation("ExecCompleter")
+  authoredAnswers         Answer[]           @relation("AnswerAuthor")
+  assignedIssues          Issue[]            @relation("IssueAssignee")
+  resolvedIssues          Issue[]            @relation("IssueResolver")
+  verifiedIssues          Issue[]            @relation("IssueVerifier")
+  issueEvents             IssueEvent[]       @relation("IssueEventActor")
+  auditLogs               AuditLog[]         @relation("AuditActor")
+  syncMutations           SyncMutation[]
+
+  @@unique([organizationId, email]) // e-mail único por organização (RN-A05)
+  @@index([organizationId])
+  @@map("users")
+}
+
+model UserUnit {
+  userId String
+  unitId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@id([userId, unitId])
+  @@map("user_units")
+}
+
+model Invite {
+  id             String    @id @default(uuid(7))
+  organizationId String
+  email          String
+  role           Role
+  unitIds        String[] // vínculos de unidade do convite
+  tokenHash      String
+  expiresAt      DateTime  @db.Timestamptz(6) // RN-A05 (7 dias)
+  acceptedAt     DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@map("invites")
+}
+
+model KioskDevice {
+  id        String    @id @default(uuid(7))
+  unitId    String
+  name      String
+  tokenHash String
+  createdBy String
+  expiresAt DateTime  @db.Timestamptz(6) // 30 dias (RN-A07)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  unit          Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdByUser User @relation("KioskCreator", fields: [createdBy], references: [id])
+
+  @@index([unitId])
+  @@map("kiosk_devices")
+}
+
+model Subscription {
+  organizationId       String             @id
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  status               SubscriptionStatus @default(trialing)
+  currentPeriodEnd     DateTime?          @db.Timestamptz(6)
+  unitQuantity         Int                @default(1)
+  updatedAt            DateTime           @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("subscriptions")
+}
+
+// ─────────────────────────────────────────────────────────── Templates (doc 04)
+
+model Template {
+  id               String    @id @default(uuid(7))
+  organizationId   String
+  currentVersionId String?
+  createdBy        String
+  archivedAt       DateTime? @db.Timestamptz(6) // arquivar ≠ excluir (RN-C06)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization   Organization          @relation(fields: [organizationId], references: [id])
+  createdByUser  User                  @relation("TemplateCreator", fields: [createdBy], references: [id])
+  currentVersion TemplateVersion?      @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  versions       TemplateVersion[]     @relation("TemplateVersions")
+  publications   TemplatePublication[]
+  schedules      Schedule[]
+
+  @@index([organizationId])
+  @@map("templates")
+}
+
+model TemplateVersion {
+  id          String   @id @default(uuid(7))
+  templateId  String
+  version     Int
+  name        String
+  description String?
+  createdBy   String
+  createdAt   DateTime @default(now()) @db.Timestamptz(6) // imutável após criação (RN-C05)
+
+  template      Template       @relation("TemplateVersions", fields: [templateId], references: [id], onDelete: Cascade)
+  createdByUser User           @relation("TemplateVersionCreator", fields: [createdBy], references: [id])
+  currentOf     Template[]     @relation("CurrentVersion")
+  items         TemplateItem[]
+  executions    Execution[]
+
+  @@unique([templateId, version])
+  @@index([templateId])
+  @@map("template_versions")
+}
+
+model TemplateItem {
+  id                String   @id @default(uuid(7))
+  templateVersionId String
+  position          Int
+  type              ItemType
+  label             String
+  critical          Boolean  @default(false) // RN-C03
+  config            Json     @default("{}") // forma validada por Zod (RN-C02–C07)
+
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Cascade)
+  answers         Answer[]
+
+  @@index([templateVersionId])
+  @@map("template_items")
+}
+
+model TemplatePublication {
+  id         String  @id @default(uuid(7))
+  templateId String
+  unitId     String
+  sectorId   String?
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  unit     Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  sector   Sector?  @relation(fields: [sectorId], references: [id])
+
+  @@unique([templateId, unitId, sectorId])
+  @@index([unitId])
+  @@map("template_publications")
+}
+
+// ──────────────────────────────────────────── Agendamento e execução (doc 04)
+
+model Schedule {
+  id               String     @id @default(uuid(7))
+  organizationId   String
+  templateId       String
+  unitId           String
+  sectorId         String?
+  recurrence       Json // {type, occurrences:[{label,window}], weekdays, dayOfMonth} (RN-D01–D03)
+  windowStartTime  String // "HH:mm"
+  windowEndTime    String // "HH:mm" (pode cruzar meia-noite)
+  toleranceMinutes Int        @default(240) // RN-D05 (padrão 4h)
+  assigneeConfig   Json // RN-D01
+  pauseDates       DateTime[] @db.Date // RN-D02
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  template     Template     @relation(fields: [templateId], references: [id])
+  unit         Unit         @relation(fields: [unitId], references: [id])
+  sector       Sector?      @relation(fields: [sectorId], references: [id])
+  executions   Execution[]
+
+  @@index([organizationId])
+  @@index([unitId, active])
+  @@map("schedules")
+}
+
+model Execution {
+  id                String          @id @default(uuid(7))
+  organizationId    String
+  unitId            String
+  scheduleId        String?
+  templateVersionId String
+  status            ExecutionStatus @default(scheduled)
+  scheduledDate     DateTime        @db.Date
+  windowOpensAt     DateTime        @db.Timestamptz(6)
+  windowClosesAt    DateTime        @db.Timestamptz(6)
+  expiresAt         DateTime        @db.Timestamptz(6)
+  assignedUserId    String?
+  startedAt         DateTime?       @db.Timestamptz(6)
+  completedAt       DateTime?       @db.Timestamptz(6)
+  completedBy       String?
+  signatureS3Key    String?
+  lateSync          Boolean         @default(false) // flag sync_tardio (RN-E06)
+  isAdhoc           Boolean         @default(false) // RN-D07
+  duplicateOfId     String?
+  clientUuid        String          @unique // idempotência do sync (doc 05 §6)
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  unit            Unit            @relation(fields: [unitId], references: [id])
+  schedule        Schedule?       @relation(fields: [scheduleId], references: [id])
+  templateVersion TemplateVersion @relation(fields: [templateVersionId], references: [id])
+  assignedUser    User?           @relation("ExecAssignee", fields: [assignedUserId], references: [id])
+  completedByUser User?           @relation("ExecCompleter", fields: [completedBy], references: [id])
+  duplicateOf     Execution?      @relation("ExecDuplicate", fields: [duplicateOfId], references: [id])
+  duplicates      Execution[]     @relation("ExecDuplicate")
+  answers         Answer[]
+  issues          Issue[]
+
+  // Índices críticos (doc 04 §3). Variantes parciais com WHERE entram por SQL cru.
+  @@index([unitId, status, windowClosesAt]) // fila do operador (consulta mais quente)
+  @@index([status, windowOpensAt]) // transições de estado por job
+  @@index([organizationId, scheduledDate]) // dashboard por período
+  @@map("executions")
+}
+
+model Answer {
+  id             String       @id @default(uuid(7))
+  executionId    String
+  templateItemId String
+  value          Json
+  result         AnswerResult
+  note           String?
+  answeredBy     String
+  deviceTime     DateTime     @db.Timestamptz(6) // hora do dispositivo (RN-E06)
+  serverTime     DateTime     @default(now()) @db.Timestamptz(6) // autoritativa p/ prazos
+  origin         AnswerOrigin @default(online)
+
+  execution      Execution    @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  templateItem   TemplateItem @relation(fields: [templateItemId], references: [id])
+  answeredByUser User         @relation("AnswerAuthor", fields: [answeredBy], references: [id])
+  photos         Photo[]
+  issues         Issue[]
+
+  @@unique([executionId, templateItemId])
+  @@index([executionId])
+  @@map("answers")
+}
+
+model Photo {
+  id          String    @id @default(uuid(7))
+  answerId    String
+  s3Key       String
+  contentHash String
+  width       Int
+  height      Int
+  bytes       Int
+  uploadedAt  DateTime? @db.Timestamptz(6) // NULL = pendente de upload (RN-E09)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  answer Answer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@index([answerId])
+  @@map("photos")
+}
+
+model SyncMutation {
+  clientUuid String   @id // chave de idempotência (doc 05 §6)
+  userId     String
+  kind       String
+  result     Json // resultado original devolvido no replay
+  appliedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("sync_mutations")
+}
+
+// ─────────────────────────── Não-conformidades, notificações, auditoria (doc 04)
+
+model Issue {
+  id             String        @id @default(uuid(7))
+  organizationId String
+  unitId         String
+  executionId    String?
+  answerId       String?
+  severity       IssueSeverity
+  status         IssueStatus   @default(open)
+  title          String
+  description    String?
+  assignedTo     String?
+  dueAt          DateTime?     @db.Timestamptz(6) // RN-G04
+  resolvedBy     String?
+  resolvedAt     DateTime?     @db.Timestamptz(6)
+  verifiedBy     String?
+  verifiedAt     DateTime?     @db.Timestamptz(6)
+  cancelReason   String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  unit           Unit         @relation(fields: [unitId], references: [id])
+  execution      Execution?   @relation(fields: [executionId], references: [id])
+  answer         Answer?      @relation(fields: [answerId], references: [id])
+  assignedUser   User?        @relation("IssueAssignee", fields: [assignedTo], references: [id])
+  resolvedByUser User?        @relation("IssueResolver", fields: [resolvedBy], references: [id])
+  verifiedByUser User?        @relation("IssueVerifier", fields: [verifiedBy], references: [id])
+  events         IssueEvent[]
+
+  @@index([organizationId, status, dueAt]) // NCs abertas/vencidas (doc 04 §3)
+  @@index([unitId, status])
+  @@map("issues")
+}
+
+model IssueEvent {
+  id          String   @id @default(uuid(7))
+  issueId     String
+  type        String
+  actorId     String
+  note        String?
+  photoS3Keys String[]
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  issue     Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  actorUser User  @relation("IssueEventActor", fields: [actorId], references: [id])
+
+  @@index([issueId])
+  @@map("issue_events")
+}
+
+model Notification {
+  id        String    @id @default(uuid(7))
+  userId    String
+  type      String
+  payload   Json      @default("{}")
+  readAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationPref {
+  userId    String
+  eventType String
+  push      Boolean @default(true)
+  email     Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, eventType])
+  @@map("notification_prefs")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String
+  diff           Json? // diff de versão etc. (RN-J01)
+  ip             String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  actorUser    User?        @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@map("audit_logs")
+}
+
+// ──────────────────────────────────────────── Conteúdo público / funil (doc 04)
+
+model PublicTemplate {
+  id          String   @id @default(uuid(7))
+  segment     String
+  slug        String
+  locale      String
+  title       String
+  description String
+  items       Json // itens do checklist (serve o gerador público e S02.3)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([slug, locale]) // biblioteca SEO (RN-K03)
+  @@index([segment, locale])
+  @@map("public_templates")
+}
