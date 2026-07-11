@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { recurrenceSchema } from '@opsck/shared';
+import { RN, recurrenceSchema } from '@opsck/shared';
 import { Prisma, type Schedule } from '@prisma/client';
+import { v7 as uuidv7 } from 'uuid';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { computeOccurrences, type Occurrence } from './recurrence';
@@ -100,6 +101,61 @@ export class SchedulesService {
       from,
       to,
     });
+  }
+
+  /**
+   * RN-D04 — materializa execuções para todos os agendamentos ativos, `horizonHours`
+   * à frente. Idempotente via unique (scheduleId, scheduledDate, windowOpensAt):
+   * `skipDuplicates` faz o replay não duplicar. Job de sistema (todos os tenants).
+   * Congela a versão corrente do template na execução (RN-C05).
+   */
+  async materialize(
+    now: Date = new Date(),
+    horizonHours: number = RN.execution.materializeAheadHours,
+  ): Promise<number> {
+    const to = new Date(now.getTime() + horizonHours * 60 * 60 * 1000);
+    const schedules = await this.prisma.schedule.findMany({
+      where: { active: true },
+      include: {
+        template: { select: { currentVersionId: true } },
+        unit: { select: { timezone: true } },
+      },
+    });
+
+    let created = 0;
+    for (const schedule of schedules) {
+      const versionId = schedule.template.currentVersionId;
+      if (!versionId) continue; // template sem versão corrente — nada a materializar
+
+      const recurrence = recurrenceSchema.parse(schedule.recurrence);
+      const occ = computeOccurrences({
+        recurrence,
+        toleranceMinutes: schedule.toleranceMinutes,
+        timezone: schedule.unit.timezone,
+        from: now,
+        to,
+      });
+      if (occ.length === 0) continue;
+
+      const result = await this.prisma.execution.createMany({
+        data: occ.map((o) => ({
+          organizationId: schedule.organizationId,
+          unitId: schedule.unitId,
+          scheduleId: schedule.id,
+          occurrenceLabel: o.occurrenceLabel,
+          templateVersionId: versionId,
+          status: 'scheduled' as const,
+          scheduledDate: new Date(`${o.scheduledDate}T00:00:00Z`),
+          windowOpensAt: o.windowOpensAt,
+          windowClosesAt: o.windowClosesAt,
+          expiresAt: o.expiresAt,
+          clientUuid: uuidv7(),
+        })),
+        skipDuplicates: true,
+      });
+      created += result.count;
+    }
+    return created;
   }
 
   private async getOwned(orgId: string, id: string) {

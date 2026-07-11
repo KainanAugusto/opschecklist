@@ -1,0 +1,33 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Queue } from 'bullmq';
+
+/**
+ * Registra os jobs repetíveis de forma idempotente (upsert) — sobrevive a
+ * restart sem duplicar. Se o Redis estiver indisponível, apenas loga e segue
+ * (a app ainda serve a API; os jobs voltam quando o Redis voltar).
+ */
+@Injectable()
+export class SchedulerBootstrap implements OnModuleInit {
+  private readonly logger = new Logger(SchedulerBootstrap.name);
+
+  constructor(@InjectQueue('scheduler') private readonly queue: Queue) {}
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.queue.upsertJobScheduler(
+        'materialize',
+        { pattern: '0 * * * *' }, // de hora em hora (RN-D04)
+        { name: 'materialize', data: {} },
+      );
+      await this.queue.upsertJobScheduler(
+        'transitions',
+        { pattern: '* * * * *' }, // a cada minuto (RN-D05)
+        { name: 'transitions', data: {} },
+      );
+      this.logger.log('Jobs agendados: materialize (1h), transitions (1min)');
+    } catch (err) {
+      this.logger.warn(`Não foi possível agendar os jobs (Redis?): ${(err as Error).message}`);
+    }
+  }
+}

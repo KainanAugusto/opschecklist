@@ -1,0 +1,110 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PrismaClient, type Organization, type Unit, type User } from '@prisma/client';
+import { v7 as uuidv7 } from 'uuid';
+import { ExecutionsService } from './executions.service';
+import { SchedulesService } from '../schedules/schedules.service';
+import { AuditService } from '../audit/audit.service';
+import type { PrismaService } from '../../common/prisma/prisma.service';
+
+const prisma = new PrismaClient();
+const schedulesSvc = new SchedulesService(
+  prisma as unknown as PrismaService,
+  new AuditService(prisma as unknown as PrismaService),
+);
+const execSvc = new ExecutionsService(prisma as unknown as PrismaService);
+
+let org: Organization;
+let admin: User;
+let unit: Unit;
+let scheduleId: string;
+
+const NOW = new Date('2026-07-15T00:00:00Z');
+
+beforeAll(async () => {
+  org = await prisma.organization.create({
+    data: { name: 'Exec Teste', slug: `exe-${uuidv7().slice(0, 8)}` },
+  });
+  admin = await prisma.user.create({
+    data: { organizationId: org.id, name: 'Admin', role: 'admin', status: 'active' },
+  });
+  // fuso UTC para tornar hora de parede = UTC nas asserções.
+  unit = await prisma.unit.create({
+    data: { organizationId: org.id, name: 'Loja', timezone: 'UTC' },
+  });
+  const template = await prisma.template.create({
+    data: { organizationId: org.id, createdBy: admin.id },
+  });
+  const version = await prisma.templateVersion.create({
+    data: { templateId: template.id, version: 1, name: 'Abertura', createdBy: admin.id },
+  });
+  await prisma.template.update({ where: { id: template.id }, data: { currentVersionId: version.id } });
+
+  const schedule = await schedulesSvc.create(org.id, admin.id, {
+    templateId: template.id,
+    unitId: unit.id,
+    sectorId: null,
+    recurrence: {
+      type: 'daily',
+      occurrences: [{ label: 'Abertura', window: { start: '08:00', end: '09:00' } }],
+      pauseDates: [],
+    },
+    toleranceMinutes: 60,
+    assigneeConfig: { anyOperator: true, sectorIds: [], roles: [], userIds: [] },
+  });
+  scheduleId = schedule.id;
+});
+
+afterAll(async () => {
+  await prisma.execution.deleteMany({ where: { organizationId: org.id } });
+  await prisma.schedule.deleteMany({ where: { organizationId: org.id } });
+  await prisma.auditLog.deleteMany({ where: { organizationId: org.id } });
+  await prisma.template.updateMany({ where: { organizationId: org.id }, data: { currentVersionId: null } });
+  const tpls = await prisma.template.findMany({ where: { organizationId: org.id }, select: { id: true } });
+  const ids = tpls.map((t) => t.id);
+  await prisma.templateVersion.deleteMany({ where: { templateId: { in: ids } } });
+  await prisma.template.deleteMany({ where: { organizationId: org.id } });
+  await prisma.unit.deleteMany({ where: { organizationId: org.id } });
+  await prisma.user.deleteMany({ where: { organizationId: org.id } });
+  await prisma.organization.deleteMany({ where: { id: org.id } });
+  await prisma.$disconnect();
+});
+
+describe('Materialização (RN-D04) + transições (RN-D05)', () => {
+  let exec15Id: string;
+
+  it('materializa 48h à frente e é idempotente (não duplica)', async () => {
+    await schedulesSvc.materialize(NOW, 48);
+    const execs = await prisma.execution.findMany({
+      where: { scheduleId },
+      orderBy: { windowOpensAt: 'asc' },
+    });
+    // janelas 08:00 em 15/07 e 16/07 (17/07 já passa das 48h)
+    expect(execs).toHaveLength(2);
+    expect(execs.every((e) => e.status === 'scheduled')).toBe(true);
+    exec15Id = execs[0]!.id;
+    expect(execs[0]!.occurrenceLabel).toBe('Abertura');
+
+    // replay: mesma chamada não cria novas instâncias
+    await schedulesSvc.materialize(NOW, 48);
+    const count = await prisma.execution.count({ where: { scheduleId } });
+    expect(count).toBe(2);
+  });
+
+  it('transição scheduled → available na abertura da janela', async () => {
+    await execSvc.runTransitions(new Date('2026-07-15T08:30:00Z'));
+    const e = await prisma.execution.findUniqueOrThrow({ where: { id: exec15Id } });
+    expect(e.status).toBe('available');
+  });
+
+  it('available → overdue após a janela, dentro da tolerância', async () => {
+    await execSvc.runTransitions(new Date('2026-07-15T09:30:00Z'));
+    const e = await prisma.execution.findUniqueOrThrow({ where: { id: exec15Id } });
+    expect(e.status).toBe('overdue');
+  });
+
+  it('overdue → missed após a tolerância', async () => {
+    await execSvc.runTransitions(new Date('2026-07-15T10:30:00Z'));
+    const e = await prisma.execution.findUniqueOrThrow({ where: { id: exec15Id } });
+    expect(e.status).toBe('missed');
+  });
+});
