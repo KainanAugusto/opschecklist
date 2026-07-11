@@ -12,5 +12,41 @@
     "sampleStatusOk": "no prazo",
     "sampleStatusLate": "atrasada",
     "sampleStatusMissed": "perdida"
+  },
+  "login": {
+    "title": "Entrar",
+    "subtitle": "Acesse o painel da sua operação.",
+    "email": "E-mail",
+    "password": "Senha",
+    "submit": "Entrar",
+    "loading": "Entrando…",
+    "error": "Não foi possível entrar. Verifique e-mail e senha."
+  },
+  "team": {
+    "title": "Equipe",
+    "subtitle": "Papéis e unidades da sua organização.",
+    "logout": "Sair",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar a equipe.",
+    "colName": "Nome",
+    "colContact": "Acesso",
+    "colRole": "Papel",
+    "pin": "PIN",
+    "roleAdmin": "Admin",
+    "roleManager": "Gestor",
+    "roleOperator": "Operador",
+    "statusActive": "ativo",
+    "statusInactive": "inativo",
+    "statusInvited": "convidado",
+    "inviteTitle": "Convidar por e-mail",
+    "inviteEmail": "E-mail do convidado",
+    "inviteRole": "Papel",
+    "inviteSubmit": "Enviar convite",
+    "inviteLoading": "Enviando…",
+    "inviteError": "Não foi possível criar o convite.",
+    "inviteLinkLabel": "Link do convite (envio por e-mail chega no S7 — use este link por enquanto):",
+    "pendingTitle": "Convites pendentes",
+    "resend": "Reenviar",
+    "pendingEmpty": "Nenhum convite pendente."
   }
 }

@@ -12,5 +12,41 @@
     "sampleStatusOk": "on time",
     "sampleStatusLate": "overdue",
     "sampleStatusMissed": "missed"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Access your operation's dashboard.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "loading": "Signing in…",
+    "error": "Could not sign in. Check email and password."
+  },
+  "team": {
+    "title": "Team",
+    "subtitle": "Roles and units in your organization.",
+    "logout": "Sign out",
+    "loading": "Loading…",
+    "loadError": "Could not load the team.",
+    "colName": "Name",
+    "colContact": "Access",
+    "colRole": "Role",
+    "pin": "PIN",
+    "roleAdmin": "Admin",
+    "roleManager": "Manager",
+    "roleOperator": "Operator",
+    "statusActive": "active",
+    "statusInactive": "inactive",
+    "statusInvited": "invited",
+    "inviteTitle": "Invite by email",
+    "inviteEmail": "Invitee email",
+    "inviteRole": "Role",
+    "inviteSubmit": "Send invite",
+    "inviteLoading": "Sending…",
+    "inviteError": "Could not create the invite.",
+    "inviteLinkLabel": "Invite link (email delivery lands in S7 — use this link for now):",
+    "pendingTitle": "Pending invites",
+    "resend": "Resend",
+    "pendingEmpty": "No pending invites."
   }
 }
