@@ -24,6 +24,7 @@ const versionId = uuidv7();
 const itemId = uuidv7();
 const execAId = uuidv7();
 const execBId = uuidv7();
+const execCId = uuidv7(); // execução atrasada (overdue) para a fila S04.1
 
 const now = Date.now();
 const past = new Date(now - 60 * 60 * 1000);
@@ -84,12 +85,28 @@ beforeAll(async () => {
       clientUuid: uuidv7(),
     })),
   });
+  // execC: janela já fechou (windowClosesAt no passado) mas ainda dentro da
+  // tolerância (expiresAt no futuro) → status overdue, ainda claimável.
+  await prisma.execution.create({
+    data: {
+      id: execCId,
+      organizationId: orgId,
+      unitId,
+      templateVersionId: versionId,
+      status: 'overdue',
+      scheduledDate: new Date(),
+      windowOpensAt: past,
+      windowClosesAt: past,
+      expiresAt: future2,
+      clientUuid: uuidv7(),
+    },
+  });
 });
 
 afterAll(async () => {
-  await prisma.answer.deleteMany({ where: { executionId: { in: [execAId, execBId] } } });
+  await prisma.answer.deleteMany({ where: { executionId: { in: [execAId, execBId, execCId] } } });
   await prisma.syncMutation.deleteMany({ where: { userId: { in: [userAId, userBId] } } });
-  await prisma.execution.deleteMany({ where: { id: { in: [execAId, execBId] } } });
+  await prisma.execution.deleteMany({ where: { id: { in: [execAId, execBId, execCId] } } });
   await prisma.template.update({ where: { id: templateId }, data: { currentVersionId: null } });
   await prisma.templateItem.deleteMany({ where: { templateVersionId: versionId } });
   await prisma.templateVersion.deleteMany({ where: { id: versionId } });
@@ -186,5 +203,24 @@ describe('Cenário 1 — claim concorrente na mesma execução (doc 05 §6)', ()
     const b = byUuid(rB2, claimB);
     expect(b.status).toBe('replayed');
     expect(b.code).toBe('execution_already_claimed');
+  });
+});
+
+describe('Fila (S04.1) — assumir execução atrasada dentro da tolerância', () => {
+  it('claim de overdue é aceito e vira in_progress (RN-E01 + RN-D05)', async () => {
+    const claimC = uuidv7();
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: claimC,
+        kind: 'execution.claim',
+        payload: { execution_id: execCId },
+        device_time: new Date().toISOString(),
+      },
+    ]);
+    expect(byUuid(r, claimC).status).toBe('applied');
+
+    const exec = await prisma.execution.findUniqueOrThrow({ where: { id: execCId } });
+    expect(exec.status).toBe('in_progress');
+    expect(exec.assignedUserId).toBe(userAId);
   });
 });

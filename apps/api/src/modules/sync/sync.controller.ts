@@ -1,7 +1,10 @@
-import { BadRequestException, Body, Controller, Headers, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { syncBatchRequest } from '@opsck/shared';
+import { CurrentUser, type AuthContext } from '../../common/auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { SyncService } from './sync.service';
 
+@UseGuards(JwtAuthGuard)
 @Controller('sync')
 export class SyncController {
   constructor(private readonly sync: SyncService) {}
@@ -9,21 +12,15 @@ export class SyncController {
   /**
    * POST /v1/sync/mutations — lote de mutações offline (doc 06 §3).
    *
-   * NOTA DO SPIKE: a autenticação real (JWT + sessão de quiosque) chega no
-   * Sprint 1. Aqui o operador é identificado por header temporário
-   * `X-Debug-User-Id`. Substituir por guard de auth em S1.
+   * O operador é o usuário autenticado (JwtAuthGuard). O caminho online (S04.1,
+   * um lote de 1) e o caminho offline (S04.2, fila Dexie) usam o mesmo endpoint;
+   * o servidor é idempotente por client_uuid, então os dois convivem.
    */
   @Post('mutations')
   async mutations(
-    @Headers('x-debug-user-id') userId: string | undefined,
+    @CurrentUser() auth: AuthContext,
     @Body() body: unknown,
   ): Promise<{ results: unknown[] }> {
-    if (!userId) {
-      throw new BadRequestException({
-        type: 'missing_user',
-        title: 'X-Debug-User-Id é obrigatório no spike',
-      });
-    }
     const parsed = syncBatchRequest.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException({
@@ -32,7 +29,7 @@ export class SyncController {
         errors: parsed.error.issues,
       });
     }
-    const results = await this.sync.applyBatch(userId, parsed.data.mutations);
+    const results = await this.sync.applyBatch(auth.userId, parsed.data.mutations);
     return { results };
   }
 }

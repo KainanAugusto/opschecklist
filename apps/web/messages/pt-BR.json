@@ -153,5 +153,22 @@
     "save": "Salvar agendamento",
     "saving": "Salvando…",
     "saveError": "Não foi possível salvar. Revise os campos."
+  },
+  "queue": {
+    "title": "Fila do turno",
+    "subtitle": "O que fazer agora, por urgência.",
+    "back": "← Equipe",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar a fila.",
+    "empty": "Turno em dia.",
+    "emptyHint": "Nada pendente agora.",
+    "until": "até {time}",
+    "assume": "Assumir",
+    "release": "Liberar",
+    "withUser": "com {name}",
+    "conflict": "Alguém já assumiu este checklist. Fila atualizada.",
+    "status_available": "disponível",
+    "status_in_progress": "em andamento",
+    "status_overdue": "atrasada"
   }
 }

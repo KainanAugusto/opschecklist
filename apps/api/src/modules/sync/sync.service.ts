@@ -118,8 +118,10 @@ export class SyncService {
     userId: string,
     p: { execution_id: string },
   ): Promise<Outcome> {
+    // Assumir vale para disponível E atrasada (janela fechou mas ainda dentro da
+    // tolerância, executável — RN-E01 + RN-D05). `overdue` também é claimável.
     const updated = await tx.execution.updateMany({
-      where: { id: p.execution_id, assignedUserId: null, status: 'available' },
+      where: { id: p.execution_id, assignedUserId: null, status: { in: ['available', 'overdue'] } },
       data: { assignedUserId: userId, status: 'in_progress', startedAt: new Date() },
     });
     if (updated.count === 1) {
@@ -146,8 +148,14 @@ export class SyncService {
     userId: string,
     p: { execution_id: string },
   ): Promise<Outcome> {
+    // Liberar cobre em_andamento E atrasada-em-andamento (o job de transições
+    // pode ter remarcado a execução assumida como `overdue` — RN-D05).
     const updated = await tx.execution.updateMany({
-      where: { id: p.execution_id, assignedUserId: userId, status: 'in_progress' },
+      where: {
+        id: p.execution_id,
+        assignedUserId: userId,
+        status: { in: ['in_progress', 'overdue'] },
+      },
       data: { assignedUserId: null, status: 'available', startedAt: null },
     });
     return updated.count === 1

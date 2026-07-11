@@ -153,5 +153,22 @@
     "save": "Save schedule",
     "saving": "Saving…",
     "saveError": "Could not save. Review the fields."
+  },
+  "queue": {
+    "title": "Shift queue",
+    "subtitle": "What to do now, by urgency.",
+    "back": "← Team",
+    "loading": "Loading…",
+    "loadError": "Could not load the queue.",
+    "empty": "Shift is up to date.",
+    "emptyHint": "Nothing pending right now.",
+    "until": "by {time}",
+    "assume": "Take it",
+    "release": "Release",
+    "withUser": "with {name}",
+    "conflict": "Someone already took this checklist. Queue refreshed.",
+    "status_available": "available",
+    "status_in_progress": "in progress",
+    "status_overdue": "overdue"
   }
 }
