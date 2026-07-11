@@ -43,6 +43,12 @@ export default function ModelosPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link
+            href="/biblioteca"
+            className="rounded-folha border border-aco/30 px-3 py-2 text-sm text-tinta hover:bg-loza"
+          >
+            {t('library')}
+          </Link>
+          <Link
             href="/agendamentos"
             className="rounded-folha border border-aco/30 px-3 py-2 text-sm text-tinta hover:bg-loza"
           >

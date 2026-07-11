@@ -64,7 +64,20 @@
     "items": "items",
     "published": "published",
     "archived": "archived",
-    "edit": "Edit"
+    "edit": "Edit",
+    "library": "Library"
+  },
+  "library": {
+    "back": "← Templates",
+    "title": "Template library",
+    "subtitle": "Start from a ready-made template for your segment.",
+    "loading": "Loading…",
+    "loadError": "Could not load the library.",
+    "empty": "No templates available.",
+    "items": "{count} items",
+    "import": "Import",
+    "importing": "Importing…",
+    "importError": "Could not import. Try again."
   },
   "editor": {
     "newTitle": "New template",

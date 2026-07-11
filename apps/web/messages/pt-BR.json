@@ -64,7 +64,20 @@
     "items": "itens",
     "published": "publicado",
     "archived": "arquivado",
-    "edit": "Editar"
+    "edit": "Editar",
+    "library": "Biblioteca"
+  },
+  "library": {
+    "back": "← Modelos",
+    "title": "Biblioteca de modelos",
+    "subtitle": "Comece de um modelo pronto do seu segmento.",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar a biblioteca.",
+    "empty": "Nenhum modelo disponível.",
+    "items": "{count} itens",
+    "import": "Importar",
+    "importing": "Importando…",
+    "importError": "Não foi possível importar. Tente de novo."
   },
   "editor": {
     "newTitle": "Novo modelo",
