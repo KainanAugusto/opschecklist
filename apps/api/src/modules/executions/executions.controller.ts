@@ -17,7 +17,12 @@ import { RolesGuard } from '../../common/auth/roles.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ExecutionsService } from './executions.service';
-import { adhocExecutionSchema, type AdhocExecutionDto } from './dto';
+import {
+  adhocExecutionSchema,
+  rectificationSchema,
+  type AdhocExecutionDto,
+  type RectificationDto,
+} from './dto';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('executions')
@@ -118,10 +123,37 @@ export class ExecutionsController {
                 deviceTime: a.deviceTime.toISOString(),
                 serverTime: a.serverTime.toISOString(),
                 origin: a.origin,
+                author: a.answeredByUser.name,
               }
             : null,
         };
       }),
+      rectifications: e.rectifications.map((r) => ({
+        id: r.id,
+        note: r.note,
+        author: r.author.name,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  /** POST /v1/executions/:id/rectifications — anotação de retificação (RN-E05, S06.2). */
+  @Post(':id/rectifications')
+  @Roles('admin', 'manager')
+  async rectify(
+    @CurrentUser() auth: AuthContext,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(rectificationSchema)) dto: RectificationDto,
+  ) {
+    const res = await this.executions.addRectification(auth.orgId, id, auth.userId, dto.note);
+    if ('error' in res) {
+      throw new NotFoundException({ type: 'execution_not_found', title: 'Execução não encontrada' });
+    }
+    return {
+      id: res.rectification.id,
+      note: res.rectification.note,
+      author: res.rectification.author.name,
+      createdAt: res.rectification.createdAt.toISOString(),
     };
   }
 }

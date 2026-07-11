@@ -7,11 +7,9 @@ import { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 
 const prisma = new PrismaClient();
-const schedulesSvc = new SchedulesService(
-  prisma as unknown as PrismaService,
-  new AuditService(prisma as unknown as PrismaService),
-);
-const execSvc = new ExecutionsService(prisma as unknown as PrismaService);
+const auditSvc = new AuditService(prisma as unknown as PrismaService);
+const schedulesSvc = new SchedulesService(prisma as unknown as PrismaService, auditSvc);
+const execSvc = new ExecutionsService(prisma as unknown as PrismaService, auditSvc);
 
 let org: Organization;
 let admin: User;
@@ -170,5 +168,42 @@ describe('Execução avulsa (RN-D07, S04.5)', () => {
     expect(ok.execution.isAdhoc).toBe(true);
     expect(ok.execution.status).toBe('available');
     expect(ok.execution.scheduleId).toBeNull();
+  });
+});
+
+describe('Retificação de registro imutável (RN-E05, S06.2)', () => {
+  it('anexa anotação datada/assinada e registra na auditoria', async () => {
+    const version = await prisma.templateVersion.findFirstOrThrow({
+      where: { template: { organizationId: org.id } },
+    });
+    const exec = await prisma.execution.create({
+      data: {
+        organizationId: org.id,
+        unitId: unit.id,
+        templateVersionId: version.id,
+        status: 'completed',
+        scheduledDate: new Date('2026-07-15'),
+        windowOpensAt: new Date('2026-07-15T08:00:00Z'),
+        windowClosesAt: new Date('2026-07-15T09:00:00Z'),
+        expiresAt: new Date('2026-07-15T10:00:00Z'),
+        clientUuid: uuidv7(),
+      },
+    });
+
+    const res = await execSvc.addRectification(org.id, exec.id, admin.id, 'Temperatura relida: 4°C.');
+    if ('error' in res) throw new Error('não esperava erro');
+    expect(res.rectification.author.name).toBe('Admin');
+
+    const detail = await execSvc.getDetail(org.id, exec.id);
+    expect(detail!.rectifications).toHaveLength(1);
+
+    const audit = await prisma.auditLog.findMany({
+      where: { organizationId: org.id, action: 'execution.rectified', entityId: exec.id },
+    });
+    expect(audit).toHaveLength(1);
+
+    // Execução inexistente → erro tratado (não estoura).
+    const missing = await execSvc.addRectification(org.id, uuidv7(), admin.id, 'x');
+    expect('error' in missing && missing.error).toBe('not_found');
   });
 });

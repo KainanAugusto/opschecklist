@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { type $Enums } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 type ExecStatus = $Enums.ExecutionStatus;
 
@@ -10,7 +11,42 @@ const ADHOC_WINDOW_MS = 4 * 60 * 60 * 1000;
 
 @Injectable()
 export class ExecutionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /**
+   * Anotação de retificação (RN-E05) — a resposta original nunca muda; o Gestor/
+   * Admin registra uma correção datada e assinada. Gravada com a auditoria (RN-J01).
+   */
+  async addRectification(orgId: string, executionId: string, authorId: string, note: string) {
+    const exec = await this.prisma.execution.findFirst({
+      where: { id: executionId, organizationId: orgId },
+      select: { id: true },
+    });
+    if (!exec) return { error: 'not_found' as const };
+
+    const rectification = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.rectification.create({
+        data: { executionId, organizationId: orgId, authorId, note },
+        select: { id: true, note: true, createdAt: true, author: { select: { name: true } } },
+      });
+      await this.audit.record(
+        {
+          orgId,
+          actorId: authorId,
+          action: 'execution.rectified',
+          entityType: 'execution',
+          entityId: executionId,
+          diff: { note },
+        },
+        tx,
+      );
+      return created;
+    });
+    return { rectification };
+  }
 
   /**
    * Inicia uma execução avulsa (RN-D07) — Gestor/Admin, a partir de um template
@@ -77,7 +113,12 @@ export class ExecutionsService {
             deviceTime: true,
             serverTime: true,
             origin: true,
+            answeredByUser: { select: { name: true } },
           },
+        },
+        rectifications: {
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, note: true, createdAt: true, author: { select: { name: true } } },
         },
       },
     });

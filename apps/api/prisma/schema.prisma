@@ -112,6 +112,7 @@ model Organization {
   executions   Execution[]
   issues       Issue[]
   auditLogs    AuditLog[]
+  rectifications Rectification[]
 
   @@map("organizations")
 }
@@ -180,6 +181,7 @@ model User {
   issueEvents             IssueEvent[]       @relation("IssueEventActor")
   auditLogs               AuditLog[]         @relation("AuditActor")
   syncMutations           SyncMutation[]
+  rectifications          Rectification[]    @relation("RectificationAuthor")
 
   @@unique([organizationId, email]) // e-mail único por organização (RN-A05)
   @@index([organizationId])
@@ -378,6 +380,7 @@ model Execution {
   duplicates      Execution[]     @relation("ExecDuplicate")
   answers         Answer[]
   issues          Issue[]
+  rectifications  Rectification[]
 
   // Idempotência da materialização (RN-D04): uma execução por agendamento×data×janela.
   @@unique([scheduleId, scheduledDate, windowOpensAt], map: "exec_sched_occ")
@@ -426,6 +429,24 @@ model Photo {
 
   @@index([answerId])
   @@map("photos")
+}
+
+// Anotação de retificação (RN-E05): a resposta original nunca muda; correções
+// entram como comentário datado e assinado (autor autenticado) por Gestor/Admin.
+model Rectification {
+  id             String   @id @default(uuid(7))
+  executionId    String
+  organizationId String
+  authorId       String
+  note           String
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  execution    Execution    @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  author       User         @relation("RectificationAuthor", fields: [authorId], references: [id])
+
+  @@index([executionId])
+  @@map("rectifications")
 }
 
 model SyncMutation {
