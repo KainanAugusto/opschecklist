@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -107,12 +108,20 @@ export default function EquipePage() {
           </h1>
           <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
         </div>
-        <button
-          onClick={logout}
-          className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
-        >
-          {t('logout')}
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/modelos"
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            Modelos
+          </Link>
+          <button
+            onClick={logout}
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            {t('logout')}
+          </button>
+        </div>
       </header>
 
       <Folha className="mt-6 overflow-hidden">

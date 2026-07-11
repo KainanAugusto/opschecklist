@@ -22,6 +22,11 @@
     "loading": "Signing in…",
     "error": "Could not sign in. Check email and password."
   },
+  "nav": {
+    "team": "Team",
+    "templates": "Templates",
+    "logout": "Sign out"
+  },
   "team": {
     "title": "Team",
     "subtitle": "Roles and units in your organization.",
@@ -48,5 +53,56 @@
     "pendingTitle": "Pending invites",
     "resend": "Resend",
     "pendingEmpty": "No pending invites."
+  },
+  "templates": {
+    "title": "Templates",
+    "subtitle": "Your operation's checklists.",
+    "new": "New template",
+    "loading": "Loading…",
+    "loadError": "Could not load templates.",
+    "empty": "No templates yet. Create the first one.",
+    "items": "items",
+    "published": "published",
+    "archived": "archived",
+    "edit": "Edit"
+  },
+  "editor": {
+    "newTitle": "New template",
+    "editTitle": "Edit template",
+    "back": "Back",
+    "name": "Checklist name",
+    "description": "Description (optional)",
+    "itemsTitle": "Items",
+    "dragHint": "Drag to reorder",
+    "addItem": "Add item",
+    "remove": "Remove",
+    "itemLabel": "What to check",
+    "itemType": "Type",
+    "critical": "Critical",
+    "allowNa": "Allow N/A",
+    "typeYesNo": "Yes / No",
+    "typeChoice": "Multiple choice",
+    "typeNumber": "Number",
+    "typeText": "Text",
+    "typePhoto": "Photo",
+    "failOnLabel": "Fails when",
+    "failOnNo": "Answer “No”",
+    "failOnYes": "Answer “Yes”",
+    "optionPlaceholder": "Option",
+    "addOption": "Add option",
+    "optionFails": "fails",
+    "min": "Min",
+    "max": "Max",
+    "unit": "Unit",
+    "cameraOnly": "Camera only",
+    "save": "Save",
+    "saving": "Saving…",
+    "saveError": "Could not save. Review the items.",
+    "preview": "Preview (mobile)",
+    "previewEmpty": "Add items to see the preview.",
+    "previewYes": "YES",
+    "previewNo": "NO",
+    "previewPhoto": "Take photo",
+    "previewNa": "N/A"
   }
 }

@@ -22,6 +22,11 @@
     "loading": "Entrando…",
     "error": "Não foi possível entrar. Verifique e-mail e senha."
   },
+  "nav": {
+    "team": "Equipe",
+    "templates": "Modelos",
+    "logout": "Sair"
+  },
   "team": {
     "title": "Equipe",
     "subtitle": "Papéis e unidades da sua organização.",
@@ -48,5 +53,56 @@
     "pendingTitle": "Convites pendentes",
     "resend": "Reenviar",
     "pendingEmpty": "Nenhum convite pendente."
+  },
+  "templates": {
+    "title": "Modelos",
+    "subtitle": "Checklists da sua operação.",
+    "new": "Novo modelo",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar os modelos.",
+    "empty": "Nenhum modelo ainda. Crie o primeiro.",
+    "items": "itens",
+    "published": "publicado",
+    "archived": "arquivado",
+    "edit": "Editar"
+  },
+  "editor": {
+    "newTitle": "Novo modelo",
+    "editTitle": "Editar modelo",
+    "back": "Voltar",
+    "name": "Nome do checklist",
+    "description": "Descrição (opcional)",
+    "itemsTitle": "Itens",
+    "dragHint": "Arraste para reordenar",
+    "addItem": "Adicionar item",
+    "remove": "Remover",
+    "itemLabel": "O que verificar",
+    "itemType": "Tipo",
+    "critical": "Crítico",
+    "allowNa": "Permite N/A",
+    "typeYesNo": "Sim / Não",
+    "typeChoice": "Múltipla escolha",
+    "typeNumber": "Número",
+    "typeText": "Texto",
+    "typePhoto": "Foto",
+    "failOnLabel": "Reprova quando",
+    "failOnNo": "Resposta “Não”",
+    "failOnYes": "Resposta “Sim”",
+    "optionPlaceholder": "Opção",
+    "addOption": "Adicionar opção",
+    "optionFails": "reprova",
+    "min": "Mínimo",
+    "max": "Máximo",
+    "unit": "Unidade",
+    "cameraOnly": "Somente câmera",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "saveError": "Não foi possível salvar. Revise os itens.",
+    "preview": "Prévia (celular)",
+    "previewEmpty": "Adicione itens para ver a prévia.",
+    "previewYes": "SIM",
+    "previewNo": "NÃO",
+    "previewPhoto": "Tirar foto",
+    "previewNa": "N/A"
   }
 }
