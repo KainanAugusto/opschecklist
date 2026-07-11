@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { TemplateEditor } from '@/components/template-editor';
+import { TemplatePublish } from '@/components/template-publish';
 import { apiFetch } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { fromApiItem, type ApiItem, type ItemType } from '@/lib/template-model';
@@ -16,6 +17,7 @@ interface TemplateDetail {
     description: string | null;
     items: Array<{ type: ItemType; label: string; critical: boolean; config: unknown }>;
   } | null;
+  publications: Array<{ unitId: string; sectorId: string | null }>;
 }
 
 export default function EditarModeloPage() {
@@ -57,6 +59,11 @@ export default function EditarModeloPage() {
       <div className="mt-4">
         <TemplateEditor title={t('editTitle')} initial={initial} onSubmit={save} />
       </div>
+      <TemplatePublish
+        templateId={id}
+        token={token}
+        initialUnitIds={[...new Set(q.data.publications.map((p) => p.unitId))]}
+      />
     </main>
   );
 }

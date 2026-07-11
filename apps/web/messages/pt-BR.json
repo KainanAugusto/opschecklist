@@ -104,5 +104,19 @@
     "previewNo": "NÃO",
     "previewPhoto": "Tirar foto",
     "previewNa": "N/A"
+  },
+  "publish": {
+    "title": "Publicar",
+    "subtitle": "Onde este checklist fica ativo.",
+    "button": "Publicar",
+    "publishing": "Publicando…",
+    "published": "publicado",
+    "noUnits": "Nenhuma unidade.",
+    "historyTitle": "Histórico de versões",
+    "actionCreate": "Criado",
+    "actionVersion": "Nova versão",
+    "actionPublish": "Publicado",
+    "actionArchive": "Arquivado",
+    "actionDuplicate": "Duplicado"
   }
 }
