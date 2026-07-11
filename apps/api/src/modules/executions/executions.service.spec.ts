@@ -108,3 +108,49 @@ describe('Materialização (RN-D04) + transições (RN-D05)', () => {
     expect(e.status).toBe('missed');
   });
 });
+
+describe('Detalhe da execução (S04.4/S06.2)', () => {
+  it('retorna itens ordenados + respostas; isolado por organização', async () => {
+    const version = await prisma.templateVersion.findFirstOrThrow({
+      where: { template: { organizationId: org.id } },
+    });
+    const item = await prisma.templateItem.create({
+      data: { templateVersionId: version.id, position: 0, type: 'yes_no', label: 'Item A', config: { failOn: 'no' } },
+    });
+    const exec = await prisma.execution.create({
+      data: {
+        organizationId: org.id,
+        unitId: unit.id,
+        templateVersionId: version.id,
+        status: 'in_progress',
+        assignedUserId: admin.id,
+        scheduledDate: new Date('2026-07-15'),
+        windowOpensAt: new Date('2026-07-15T08:00:00Z'),
+        windowClosesAt: new Date('2026-07-15T09:00:00Z'),
+        expiresAt: new Date('2026-07-15T10:00:00Z'),
+        clientUuid: uuidv7(),
+      },
+    });
+    await prisma.answer.create({
+      data: {
+        executionId: exec.id,
+        templateItemId: item.id,
+        value: true,
+        result: 'pass',
+        answeredBy: admin.id,
+        deviceTime: new Date('2026-07-15T08:30:00Z'),
+      },
+    });
+
+    const detail = await execSvc.getDetail(org.id, exec.id);
+    expect(detail).not.toBeNull();
+    expect(detail!.templateVersion.items).toHaveLength(1);
+    expect(detail!.templateVersion.items[0]!.label).toBe('Item A');
+    expect(detail!.answers).toHaveLength(1);
+    expect(detail!.answers[0]!.result).toBe('pass');
+
+    // Cross-tenant: outra organização não enxerga a execução (NFR-05).
+    const other = await execSvc.getDetail(uuidv7(), exec.id);
+    expect(other).toBeNull();
+  });
+});

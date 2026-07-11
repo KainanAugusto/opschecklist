@@ -8,6 +8,40 @@ type ExecStatus = $Enums.ExecutionStatus;
 export class ExecutionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Detalhe de uma execução (S04.4 tela de execução, S06.2 registro imutável) —
+   * itens do template na ordem + respostas já dadas. Escopo por organização.
+   */
+  getDetail(orgId: string, executionId: string) {
+    return this.prisma.execution.findFirst({
+      where: { id: executionId, organizationId: orgId },
+      include: {
+        templateVersion: {
+          select: {
+            name: true,
+            items: {
+              orderBy: { position: 'asc' },
+              select: { id: true, position: true, type: true, label: true, critical: true, config: true },
+            },
+          },
+        },
+        assignedUser: { select: { id: true, name: true } },
+        completedByUser: { select: { id: true, name: true } },
+        answers: {
+          select: {
+            templateItemId: true,
+            value: true,
+            result: true,
+            note: true,
+            deviceTime: true,
+            serverTime: true,
+            origin: true,
+          },
+        },
+      },
+    });
+  }
+
   /** Fila do operador (S04.1) — por unidade e status, ordenada por urgência de janela. */
   listForUnit(orgId: string, unitId?: string, statuses?: ExecStatus[]) {
     return this.prisma.execution.findMany({

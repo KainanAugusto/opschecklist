@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ExecutionStatus } from '@opsck/shared';
@@ -41,6 +42,7 @@ const hhmm = (iso: string) =>
 
 export default function FilaPage() {
   const t = useTranslations('queue');
+  const router = useRouter();
   const { token, ready } = useRequireAuth();
   const qc = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
@@ -64,9 +66,14 @@ export default function FilaPage() {
 
   const claim = useMutation({
     mutationFn: (id: string) => runSyncMutation('execution.claim', { execution_id: id }, token),
-    onSuccess: (out) => {
-      setNotice(out.status === 'rejected' ? t('conflict') : null);
-      void refresh();
+    onSuccess: (out, id) => {
+      if (out.status === 'rejected') {
+        setNotice(t('conflict'));
+        void refresh();
+        return;
+      }
+      // Assumida → vai direto executar (doc 07 §4: assumir e começar).
+      router.push(`/fila/${id}`);
     },
   });
   const release = useMutation({
@@ -148,13 +155,21 @@ export default function FilaPage() {
                       {t('assume')}
                     </button>
                   ) : mine ? (
-                    <button
-                      onClick={() => release.mutate(e.id)}
-                      disabled={pending}
-                      className="min-h-[48px] w-full rounded-folha border border-aco/30 px-4 text-lg font-medium text-tinta hover:bg-loza disabled:opacity-60"
-                    >
-                      {t('release')}
-                    </button>
+                    <div className="grid grid-cols-3 gap-2">
+                      <Link
+                        href={`/fila/${e.id}`}
+                        className="col-span-2 flex min-h-[48px] items-center justify-center rounded-folha bg-conforme px-4 text-lg font-medium text-loza hover:opacity-90"
+                      >
+                        {t('continue')}
+                      </Link>
+                      <button
+                        onClick={() => release.mutate(e.id)}
+                        disabled={pending}
+                        className="min-h-[48px] rounded-folha border border-aco/30 px-2 text-base font-medium text-tinta hover:bg-loza disabled:opacity-60"
+                      >
+                        {t('release')}
+                      </button>
+                    </div>
                   ) : takenByOther ? (
                     <p className="py-2 text-center text-sm text-aco">
                       {t('withUser', { name: e.assignedUser?.name ?? '' })}
