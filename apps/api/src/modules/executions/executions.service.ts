@@ -1,12 +1,53 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { type $Enums } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 type ExecStatus = $Enums.ExecutionStatus;
 
+/** Janela padrão de uma execução avulsa: 4h para executar, +4h de tolerância. */
+const ADHOC_WINDOW_MS = 4 * 60 * 60 * 1000;
+
 @Injectable()
 export class ExecutionsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Inicia uma execução avulsa (RN-D07) — Gestor/Admin, a partir de um template
+   * PUBLICADO na unidade. Nasce `available` e marcada `avulsa` (isAdhoc).
+   */
+  async createAdhoc(orgId: string, input: { templateId: string; unitId: string; sectorId?: string | null }) {
+    const template = await this.prisma.template.findFirst({
+      where: { id: input.templateId, organizationId: orgId, archivedAt: null },
+      select: { currentVersionId: true },
+    });
+    if (!template?.currentVersionId) return { error: 'template_unavailable' as const };
+
+    const published = await this.prisma.templatePublication.findFirst({
+      where: { templateId: input.templateId, unitId: input.unitId },
+      select: { id: true },
+    });
+    if (!published) return { error: 'not_published' as const };
+
+    const now = new Date();
+    const execution = await this.prisma.execution.create({
+      data: {
+        organizationId: orgId,
+        unitId: input.unitId,
+        scheduleId: null,
+        occurrenceLabel: null,
+        templateVersionId: template.currentVersionId,
+        status: 'available',
+        isAdhoc: true,
+        scheduledDate: now,
+        windowOpensAt: now,
+        windowClosesAt: new Date(now.getTime() + ADHOC_WINDOW_MS),
+        expiresAt: new Date(now.getTime() + 2 * ADHOC_WINDOW_MS),
+        clientUuid: randomUUID(),
+      },
+    });
+    return { execution };
+  }
 
   /**
    * Detalhe de uma execução (S04.4 tela de execução, S06.2 registro imutável) —

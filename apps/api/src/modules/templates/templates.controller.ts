@@ -46,6 +46,7 @@ export class TemplatesController {
         version: t.currentVersion?.version ?? null,
         itemCount: t.currentVersion?._count.items ?? 0,
         publicationCount: t.publications.length,
+        publicationUnitIds: [...new Set(t.publications.map((p) => p.unitId))],
         archivedAt: t.archivedAt,
         createdAt: t.createdAt,
       })),

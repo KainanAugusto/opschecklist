@@ -15,6 +15,7 @@ interface ExecutionRow {
   id: string;
   status: ExecutionStatus;
   occurrenceLabel: string | null;
+  isAdhoc: boolean;
   template: string;
   windowOpensAt: string;
   windowClosesAt: string;
@@ -88,19 +89,30 @@ export default function FilaPage() {
   if (!token) return null;
 
   const meId = meQ.data?.user.id;
+  const canStartAdhoc = meQ.data?.role === 'admin' || meQ.data?.role === 'manager';
   const rows = execsQ.data?.data ?? [];
   const pending = claim.isPending || release.isPending;
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <header>
-        <Link href="/equipe" className="text-xs text-aco hover:underline">
-          {t('back')}
-        </Link>
-        <h1 className="mt-1 font-display text-3xl font-black uppercase tracking-tight text-tinta">
-          {t('title')}
-        </h1>
-        <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <Link href="/equipe" className="text-xs text-aco hover:underline">
+            {t('back')}
+          </Link>
+          <h1 className="mt-1 font-display text-3xl font-black uppercase tracking-tight text-tinta">
+            {t('title')}
+          </h1>
+          <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
+        </div>
+        {canStartAdhoc ? (
+          <Link
+            href="/avulsa"
+            className="shrink-0 rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            {t('startAdhoc')}
+          </Link>
+        ) : null}
       </header>
 
       {notice ? (
@@ -140,9 +152,12 @@ export default function FilaPage() {
                       {t('until', { time: hhmm(e.windowClosesAt) })}
                     </p>
                   </div>
-                  <PillStatus tone={statusTone[e.status] ?? 'neutro'}>
-                    {t(`status_${e.status}`)}
-                  </PillStatus>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <PillStatus tone={statusTone[e.status] ?? 'neutro'}>
+                      {t(`status_${e.status}`)}
+                    </PillStatus>
+                    {e.isAdhoc ? <PillStatus tone="neutro">{t('adhoc')}</PillStatus> : null}
+                  </span>
                 </div>
 
                 <div className="mt-4">

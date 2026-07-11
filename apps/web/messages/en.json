@@ -168,6 +168,8 @@
     "withUser": "with {name}",
     "conflict": "Someone already took this checklist. Queue refreshed.",
     "continue": "Continue",
+    "startAdhoc": "Start ad-hoc",
+    "adhoc": "ad-hoc",
     "status_available": "available",
     "status_in_progress": "in progress",
     "status_overdue": "overdue"
@@ -199,5 +201,20 @@
     "doneSummary": "{done}/{total} items",
     "readonly": "Record completed — read only.",
     "missed": "Window missed — talk to your manager."
+  },
+  "adhoc": {
+    "back": "← Queue",
+    "title": "Ad-hoc execution",
+    "subtitle": "Start a checklist now, outside the schedule.",
+    "loading": "Loading…",
+    "unit": "Unit",
+    "unitPlaceholder": "Choose the unit",
+    "template": "Template",
+    "templatePlaceholder": "Choose the template",
+    "pickUnitFirst": "Choose the unit first",
+    "noneForUnit": "No template published in this unit.",
+    "start": "Start execution",
+    "starting": "Starting…",
+    "error": "Could not start. Try again."
   }
 }

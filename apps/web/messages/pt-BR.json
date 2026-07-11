@@ -168,6 +168,8 @@
     "withUser": "com {name}",
     "conflict": "Alguém já assumiu este checklist. Fila atualizada.",
     "continue": "Continuar",
+    "startAdhoc": "Iniciar avulso",
+    "adhoc": "avulsa",
     "status_available": "disponível",
     "status_in_progress": "em andamento",
     "status_overdue": "atrasada"
@@ -199,5 +201,20 @@
     "doneSummary": "{done}/{total} itens",
     "readonly": "Registro concluído — somente leitura.",
     "missed": "Janela perdida — fale com seu gestor."
+  },
+  "adhoc": {
+    "back": "← Fila",
+    "title": "Execução avulsa",
+    "subtitle": "Iniciar um checklist agora, fora do agendamento.",
+    "loading": "Carregando…",
+    "unit": "Unidade",
+    "unitPlaceholder": "Escolha a unidade",
+    "template": "Template",
+    "templatePlaceholder": "Escolha o template",
+    "pickUnitFirst": "Escolha a unidade primeiro",
+    "noneForUnit": "Nenhum template publicado nesta unidade.",
+    "start": "Iniciar execução",
+    "starting": "Iniciando…",
+    "error": "Não foi possível iniciar. Tente de novo."
   }
 }

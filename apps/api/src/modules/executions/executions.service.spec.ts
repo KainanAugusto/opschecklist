@@ -154,3 +154,21 @@ describe('Detalhe da execução (S04.4/S06.2)', () => {
     expect(other).toBeNull();
   });
 });
+
+describe('Execução avulsa (RN-D07, S04.5)', () => {
+  it('exige template publicado na unidade; nasce available e avulsa', async () => {
+    const tpl = await prisma.template.findFirstOrThrow({ where: { organizationId: org.id } });
+
+    // Sem publicação na unidade → rejeita (RN-D07).
+    const none = await execSvc.createAdhoc(org.id, { templateId: tpl.id, unitId: unit.id });
+    expect('error' in none && none.error).toBe('not_published');
+
+    // Publica e tenta de novo.
+    await prisma.templatePublication.create({ data: { templateId: tpl.id, unitId: unit.id } });
+    const ok = await execSvc.createAdhoc(org.id, { templateId: tpl.id, unitId: unit.id });
+    if ('error' in ok) throw new Error(`não esperava erro: ${ok.error}`);
+    expect(ok.execution.isAdhoc).toBe(true);
+    expect(ok.execution.status).toBe('available');
+    expect(ok.execution.scheduleId).toBeNull();
+  });
+});

@@ -1,14 +1,48 @@
-import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ExecutionStatus } from '@opsck/shared';
 import { type $Enums } from '@prisma/client';
 import { CurrentUser, type AuthContext } from '../../common/auth/current-user.decorator';
+import { Roles } from '../../common/auth/roles.decorator';
+import { RolesGuard } from '../../common/auth/roles.guard';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ExecutionsService } from './executions.service';
+import { adhocExecutionSchema, type AdhocExecutionDto } from './dto';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('executions')
 export class ExecutionsController {
   constructor(private readonly executions: ExecutionsService) {}
+
+  /** POST /v1/executions — inicia execução avulsa (RN-D07, S04.5). Gestor/Admin. */
+  @Post()
+  @Roles('admin', 'manager')
+  async createAdhoc(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(adhocExecutionSchema)) dto: AdhocExecutionDto,
+  ) {
+    const res = await this.executions.createAdhoc(auth.orgId, dto);
+    if ('error' in res) {
+      throw new BadRequestException({
+        type: res.error,
+        title:
+          res.error === 'not_published'
+            ? 'Este template não está publicado na unidade escolhida.'
+            : 'Template indisponível para execução.',
+      });
+    }
+    return { id: res.execution.id, status: res.execution.status };
+  }
 
   /** GET /v1/executions?unit=&status= — fila e histórico (S04.1, índice quente). */
   @Get()
@@ -32,6 +66,7 @@ export class ExecutionsController {
         id: e.id,
         status: e.status,
         occurrenceLabel: e.occurrenceLabel,
+        isAdhoc: e.isAdhoc,
         template: e.templateVersion.name,
         windowOpensAt: e.windowOpensAt.toISOString(),
         windowClosesAt: e.windowClosesAt.toISOString(),
@@ -53,6 +88,7 @@ export class ExecutionsController {
       id: e.id,
       status: e.status,
       occurrenceLabel: e.occurrenceLabel,
+      isAdhoc: e.isAdhoc,
       template: e.templateVersion.name,
       unitId: e.unitId,
       windowOpensAt: e.windowOpensAt.toISOString(),
