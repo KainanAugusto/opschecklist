@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { OrgsModule } from './modules/orgs/orgs.module';
 import { UnitsModule } from './modules/units/units.module';
 import { UsersModule } from './modules/users/users.module';
+import { KioskModule } from './modules/kiosk/kiosk.module';
 import { TemplatesModule } from './modules/templates/templates.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { ExecutionsModule } from './modules/executions/executions.module';
@@ -31,6 +32,7 @@ import { FilesModule } from './modules/files/files.module';
     OrgsModule,
     UnitsModule,
     UsersModule,
+    KioskModule,
     TemplatesModule,
     SchedulesModule,
     ExecutionsModule,

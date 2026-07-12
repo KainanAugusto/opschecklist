@@ -9,6 +9,7 @@ import { Folha, PillStatus, type PillTone } from '@opsck/ui';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { SelectField, TextField } from '@/components/form';
+import { KioskManager } from '@/components/kiosk-manager';
 
 type Role = 'admin' | 'manager' | 'operator';
 type Status = 'active' | 'inactive' | 'invited';
@@ -223,6 +224,11 @@ export default function EquipePage() {
             <p className="mt-4 text-sm text-aco">{t('pendingEmpty')}</p>
           )}
         </Folha>
+      </div>
+
+      {/* Modo quiosque (RN-A07, S01.4): parear tablet da loja + login por PIN. */}
+      <div className="mt-6">
+        <KioskManager token={token} />
       </div>
     </main>
   );
