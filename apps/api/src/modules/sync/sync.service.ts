@@ -16,6 +16,7 @@ import {
 } from '@opsck/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { IssuesService } from '../issues/issues.service';
 
 /** Resultado por mutação (doc 06 §3). */
 export interface MutationResult {
@@ -44,6 +45,7 @@ export class SyncService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly issues: IssuesService,
   ) {}
 
   async applyBatch(userId: string, mutations: SyncMutation[]): Promise<MutationResult[]> {
@@ -415,6 +417,13 @@ export class SyncService {
         signatureS3Key: p.signature_key,
         lateSync,
       },
+    });
+    // RN-G01 — abre NC crítica automática por item crítico reprovado, na mesma transação.
+    await this.issues.createAutoIssues(tx, {
+      executionId: p.execution_id,
+      orgId: exec.organizationId,
+      unitId: exec.unitId,
+      actorId: userId,
     });
     return { status: 'applied', entity: { execution_id: p.execution_id, status, late_sync: lateSync } };
   }

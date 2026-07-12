@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { SyncService, type MutationResult } from './sync.service';
 import { AuditService } from '../audit/audit.service';
+import { IssuesService } from '../issues/issues.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import type { SyncMutation } from '@opsck/shared';
 
@@ -14,7 +15,8 @@ import type { SyncMutation } from '@opsck/shared';
 
 const prisma = new PrismaClient();
 const audit = new AuditService(prisma as unknown as PrismaService);
-const service = new SyncService(prisma as unknown as PrismaService, audit);
+const issues = new IssuesService(prisma as unknown as PrismaService, audit);
+const service = new SyncService(prisma as unknown as PrismaService, audit, issues);
 
 // IDs gerados (UUID v7 — payloads de sync exigem uuid válido).
 const orgId = uuidv7();
@@ -217,6 +219,9 @@ beforeAll(async () => {
 afterAll(async () => {
   const execIds = [execAId, execBId, execCId, execDId, execEId, execFId, execGId];
   await prisma.auditLog.deleteMany({ where: { organizationId: orgId } });
+  await prisma.issueEvent.deleteMany({ where: { issue: { organizationId: orgId } } });
+  await prisma.issue.deleteMany({ where: { organizationId: orgId } });
+  await prisma.notification.deleteMany({ where: { user: { organizationId: orgId } } });
   await prisma.photo.deleteMany({ where: { answer: { executionId: { in: execIds } } } });
   await prisma.answer.deleteMany({ where: { executionId: { in: execIds } } });
   await prisma.syncMutation.deleteMany({ where: { userId: { in: [userAId, userBId] } } });

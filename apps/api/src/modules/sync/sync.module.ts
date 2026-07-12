@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { IssuesModule } from '../issues/issues.module';
 import { SyncController } from './sync.controller';
 import { SyncService } from './sync.service';
 
@@ -10,7 +11,7 @@ import { SyncService } from './sync.service';
  * JwtAuthGuard que identifica o operador.
  */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, IssuesModule],
   controllers: [SyncController],
   providers: [SyncService],
 })

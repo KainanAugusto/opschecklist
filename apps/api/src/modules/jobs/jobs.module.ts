@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ExecutionsModule } from '../executions/executions.module';
+import { IssuesModule } from '../issues/issues.module';
 import { SchedulesModule } from '../schedules/schedules.module';
 import { SchedulerBootstrap } from './scheduler.bootstrap';
 import { SchedulerProcessor } from './scheduler.processor';
@@ -24,6 +25,7 @@ import { SchedulerProcessor } from './scheduler.processor';
     BullModule.registerQueue({ name: 'scheduler' }),
     SchedulesModule,
     ExecutionsModule,
+    IssuesModule,
   ],
   providers: [SchedulerProcessor, SchedulerBootstrap],
 })

@@ -105,19 +105,27 @@ export default function FilaPage() {
           </h1>
           <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
         </div>
-        {canStartAdhoc ? (
-          <div className="flex shrink-0 flex-col items-end gap-2">
-            <Link
-              href="/avulsa"
-              className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
-            >
-              {t('startAdhoc')}
-            </Link>
-            <Link href="/registros" className="text-xs text-aco hover:underline">
-              {t('records')}
-            </Link>
-          </div>
-        ) : null}
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <Link
+            href="/nao-conformidades"
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            {t('issues')}
+          </Link>
+          {canStartAdhoc ? (
+            <>
+              <Link
+                href="/avulsa"
+                className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+              >
+                {t('startAdhoc')}
+              </Link>
+              <Link href="/registros" className="text-xs text-aco hover:underline">
+                {t('records')}
+              </Link>
+            </>
+          ) : null}
+        </div>
       </header>
 
       {notice ? (
