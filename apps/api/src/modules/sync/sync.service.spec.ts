@@ -33,6 +33,7 @@ const execCId = uuidv7(); // execução atrasada (overdue) para a fila S04.1
 const execDId = uuidv7(); // execução para N/A + foto + LWW
 const execEId = uuidv7(); // expirada; trabalho DENTRO da janela (cenário 4 aceita)
 const execFId = uuidv7(); // expirada; trabalho FORA da janela (cenário 4 rejeita)
+const execGId = uuidv7(); // dois operadores concluem: 2ª vira duplicata (cenário 1)
 
 const now = Date.now();
 const past = new Date(now - 60 * 60 * 1000);
@@ -172,6 +173,22 @@ beforeAll(async () => {
       clientUuid: uuidv7(),
     })),
   });
+  // execG: em andamento, janela aberta — para o conflito de conclusão (cenário 1).
+  await prisma.execution.create({
+    data: {
+      id: execGId,
+      organizationId: orgId,
+      unitId,
+      templateVersionId: versionId,
+      status: 'in_progress',
+      assignedUserId: userAId,
+      scheduledDate: new Date(),
+      windowOpensAt: past,
+      windowClosesAt: future,
+      expiresAt: future2,
+      clientUuid: uuidv7(),
+    },
+  });
   // execE: trabalho capturado DENTRO da janela (device_time). execF: FORA dela.
   await prisma.answer.createMany({
     data: [
@@ -198,11 +215,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const execIds = [execAId, execBId, execCId, execDId, execEId, execFId];
+  const execIds = [execAId, execBId, execCId, execDId, execEId, execFId, execGId];
   await prisma.auditLog.deleteMany({ where: { organizationId: orgId } });
   await prisma.photo.deleteMany({ where: { answer: { executionId: { in: execIds } } } });
   await prisma.answer.deleteMany({ where: { executionId: { in: execIds } } });
   await prisma.syncMutation.deleteMany({ where: { userId: { in: [userAId, userBId] } } });
+  // Duplicatas (cenário 1) apontam para as originais — apagar antes.
+  await prisma.execution.deleteMany({ where: { duplicateOfId: { in: execIds } } });
   await prisma.execution.deleteMany({ where: { id: { in: execIds } } });
   await prisma.template.update({ where: { id: templateId }, data: { currentVersionId: null } });
   await prisma.templateItem.deleteMany({ where: { templateVersionId: versionId } });
@@ -466,6 +485,72 @@ describe('Cenário 2 — mesmo item em dois dispositivos: LWW por device_time (R
       where: { organizationId: orgId, action: 'answer.superseded', entityId: canonical.id },
     });
     expect(trail).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Cenário 1 — dois operadores concluíram: 2ª vira duplicata (RN-E08)', () => {
+  it('a 1ª conclusão vence; a 2ª é preservada como execucao_duplicada anexada', async () => {
+    const iso = new Date().toISOString();
+    // userA conclui primeiro (hora de servidor) → principal.
+    const rA = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuidv7(),
+        kind: 'execution.complete',
+        payload: { execution_id: execGId, signature_key: `${orgId}/signatures/g-a.png` },
+        device_time: iso,
+      },
+    ]);
+    expect(rA[0]!.status).toBe('applied');
+    expect((rA[0]!.entity as { status: string }).status).toBe('completed');
+
+    // userB também concluiu offline a MESMA execução → 2ª conclusão vira duplicata.
+    const rB = await service.applyBatch(userBId, [
+      {
+        client_uuid: uuidv7(),
+        kind: 'execution.complete',
+        payload: { execution_id: execGId, signature_key: `${orgId}/signatures/g-b.png` },
+        device_time: iso,
+      },
+    ]);
+    const b = rB[0]!;
+    expect(b.status).toBe('applied');
+    const entity = b.entity as { execution_id: string; duplicate_of: string; status: string };
+    expect(entity.status).toBe('execucao_duplicada');
+    expect(entity.duplicate_of).toBe(execGId);
+
+    // A principal continua intacta (concluída por A).
+    const original = await prisma.execution.findUniqueOrThrow({ where: { id: execGId } });
+    expect(original.status).toBe('completed');
+    expect(original.completedBy).toBe(userAId);
+    expect(original.duplicateOfId).toBeNull();
+
+    // A duplicata é uma execução própria, anexada à principal e concluída por B.
+    const duplicate = await prisma.execution.findUniqueOrThrow({ where: { id: entity.execution_id } });
+    expect(duplicate.duplicateOfId).toBe(execGId);
+    expect(duplicate.completedBy).toBe(userBId);
+    expect(duplicate.scheduleId).toBeNull();
+
+    // Gestor notificado (por ora via trilha de auditoria) — RN-E08.
+    const notified = await prisma.auditLog.count({
+      where: { organizationId: orgId, action: 'execution.duplicate_completion', entityId: execGId },
+    });
+    expect(notified).toBe(1);
+  });
+
+  it('replay da 2ª conclusão não cria outra duplicata (idempotência)', async () => {
+    const dupUuid = uuidv7();
+    const mut = {
+      client_uuid: dupUuid,
+      kind: 'execution.complete' as const,
+      payload: { execution_id: execGId, signature_key: `${orgId}/signatures/g-b2.png` },
+      device_time: new Date().toISOString(),
+    };
+    await service.applyBatch(userBId, [mut]);
+    const before = await prisma.execution.count({ where: { duplicateOfId: execGId } });
+    const replay = await service.applyBatch(userBId, [mut]);
+    expect(replay[0]!.status).toBe('replayed');
+    const after = await prisma.execution.count({ where: { duplicateOfId: execGId } });
+    expect(after).toBe(before);
   });
 });
 

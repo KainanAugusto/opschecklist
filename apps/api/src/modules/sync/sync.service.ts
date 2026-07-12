@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
@@ -363,10 +364,17 @@ export class SyncService {
     const exec = await tx.execution.findUnique({ where: { id: p.execution_id } });
     if (!exec) return { status: 'rejected', code: 'execution_not_found' };
 
-    // Já concluída: primeira conclusão vence (RN-E08); esta é idempotente. A
-    // preservação da 2ª conclusão como `execucao_duplicada` é o resto do cenário 1.
+    // Cenário 1 (RN-E08) — já concluída. A 1ª conclusão (hora de servidor) vence.
     if (exec.status === 'completed' || exec.status === 'completed_late') {
-      return { status: 'applied', entity: { execution_id: exec.id, status: exec.status } };
+      // Mesma pessoa reenviando (double-tap) → idempotente.
+      if (exec.completedBy === userId) {
+        return { status: 'applied', entity: { execution_id: exec.id, status: exec.status } };
+      }
+      // Outro operador também concluiu offline: a 2ª conclusão é preservada como
+      // `execucao_duplicada` anexada à principal (duplicateOfId) — nada se perde — e
+      // o Gestor é notificado. scheduleId fica nulo para não colidir com o índice de
+      // materialização (uma execução real por agendamento×data×janela).
+      return this.completeAsDuplicate(tx, userId, exec, p.signature_key);
     }
 
     const now = new Date();
@@ -409,6 +417,78 @@ export class SyncService {
       },
     });
     return { status: 'applied', entity: { execution_id: p.execution_id, status, late_sync: lateSync } };
+  }
+
+  /**
+   * Cenário 1 (RN-E08) — dois operadores concluíram a MESMA execução offline. A
+   * primeira conclusão a chegar no servidor é a principal; esta (segunda) vira uma
+   * `execucao_duplicada` anexada, com a assinatura de quem a concluiu, e o Gestor é
+   * notificado. As respostas (mescladas por LWW na principal, cenário 2) continuam
+   * lá com histórico na trilha — nada se perde.
+   */
+  private async completeAsDuplicate(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    original: {
+      id: string;
+      organizationId: string;
+      unitId: string;
+      occurrenceLabel: string | null;
+      templateVersionId: string;
+      status: 'completed' | 'completed_late' | string;
+      scheduledDate: Date;
+      windowOpensAt: Date;
+      windowClosesAt: Date;
+      expiresAt: Date;
+      startedAt: Date | null;
+      isAdhoc: boolean;
+    },
+    signatureKey: string,
+  ): Promise<Outcome> {
+    const now = new Date();
+    const status = (original.status === 'completed_late' ? 'completed_late' : 'completed') as
+      | 'completed'
+      | 'completed_late';
+    const duplicate = await tx.execution.create({
+      data: {
+        organizationId: original.organizationId,
+        unitId: original.unitId,
+        scheduleId: null, // não é uma ocorrência real: não entra no índice de materialização
+        occurrenceLabel: original.occurrenceLabel,
+        templateVersionId: original.templateVersionId,
+        status,
+        scheduledDate: original.scheduledDate,
+        windowOpensAt: original.windowOpensAt,
+        windowClosesAt: original.windowClosesAt,
+        expiresAt: original.expiresAt,
+        assignedUserId: userId,
+        startedAt: original.startedAt,
+        completedAt: now,
+        completedBy: userId,
+        signatureS3Key: signatureKey,
+        isAdhoc: original.isAdhoc,
+        duplicateOfId: original.id,
+        clientUuid: randomUUID(),
+      },
+      select: { id: true },
+    });
+    // Notifica o Gestor (RN-E08) — por ora via trilha de auditoria; o push/central
+    // in-app entra com o módulo de notificações (E07).
+    await this.audit.record(
+      {
+        orgId: original.organizationId,
+        actorId: userId,
+        action: 'execution.duplicate_completion',
+        entityType: 'execution',
+        entityId: original.id,
+        diff: { duplicate_id: duplicate.id, completed_by: userId },
+      },
+      tx,
+    );
+    return {
+      status: 'applied',
+      entity: { execution_id: duplicate.id, duplicate_of: original.id, status: 'execucao_duplicada' },
+    };
   }
 
   private async handleSign(

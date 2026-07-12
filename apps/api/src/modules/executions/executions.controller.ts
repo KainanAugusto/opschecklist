@@ -143,6 +143,11 @@ export class ExecutionsController {
         author: r.author.name,
         createdAt: r.createdAt.toISOString(),
       })),
+      duplicates: e.duplicates.map((d) => ({
+        id: d.id,
+        completedBy: d.completedByUser?.name ?? null,
+        completedAt: d.completedAt?.toISOString() ?? null,
+      })),
     };
   }
 

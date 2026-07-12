@@ -33,6 +33,11 @@ interface Rectification {
   author: string;
   createdAt: string;
 }
+interface Duplicate {
+  id: string;
+  completedBy: string | null;
+  completedAt: string | null;
+}
 interface Detail {
   id: string;
   status: string;
@@ -45,6 +50,7 @@ interface Detail {
   signatureKey: string | null;
   items: DetailItem[];
   rectifications: Rectification[];
+  duplicates: Duplicate[];
 }
 interface Me {
   role: 'admin' | 'manager' | 'operator';
@@ -185,6 +191,31 @@ export default function RegistroDetailPage() {
               </Folha>
             ))}
           </ul>
+
+          {/* Conclusões duplicadas (RN-E08): outro operador concluiu a mesma execução
+              offline; a principal venceu e a duplicata fica preservada aqui. */}
+          {d.duplicates.length > 0 ? (
+            <section className="mt-8">
+              <h2 className="font-display text-lg font-bold uppercase tracking-wide text-tinta">
+                {t('duplicatesTitle')}
+              </h2>
+              <p className="mt-1 text-sm text-aco">{t('duplicatesHint')}</p>
+              <ul className="mt-3 space-y-2">
+                {d.duplicates.map((dup) => (
+                  <Folha key={dup.id} className="border-l-2 border-janela p-3">
+                    <p className="text-sm text-tinta">
+                      {dup.completedBy
+                        ? t('duplicateBy', {
+                            name: dup.completedBy,
+                            time: dup.completedAt ? dt(dup.completedAt) : '—',
+                          })
+                        : dup.id}
+                    </p>
+                  </Folha>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {/* Retificações (RN-E05): a resposta original nunca muda; correções vêm aqui. */}
           <section className="mt-8">

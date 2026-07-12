@@ -124,6 +124,16 @@ export class ExecutionsService {
           orderBy: { createdAt: 'asc' },
           select: { id: true, note: true, createdAt: true, author: { select: { name: true } } },
         },
+        // Conclusões duplicadas anexadas (RN-E08, cenário 1): outro operador também
+        // concluiu offline; a principal venceu e estas ficam preservadas aqui.
+        duplicates: {
+          orderBy: { completedAt: 'asc' },
+          select: {
+            id: true,
+            completedAt: true,
+            completedByUser: { select: { name: true } },
+          },
+        },
       },
     });
   }
