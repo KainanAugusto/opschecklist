@@ -87,6 +87,7 @@ export default function ExecutionPage() {
   answersRef.current = answers;
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState(false);
+  const [completeExpired, setCompleteExpired] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [signing, setSigning] = useState(false);
   const [hasInk, setHasInk] = useState(false);
@@ -238,6 +239,7 @@ export default function ExecutionPage() {
   async function complete(sigBase64: string | null) {
     setCompleting(true);
     setCompleteError(false);
+    setCompleteExpired(false);
     const signatureKey = `sig:${meId ?? 'op'}:${Date.now()}`;
     if (sigBase64) {
       await getUploadQueue().add({
@@ -251,12 +253,25 @@ export default function ExecutionPage() {
         bytes: Math.floor((sigBase64.length * 3) / 4),
       });
     }
-    await enqueue('execution.complete', { execution_id: id, signature_key: signatureKey });
+    // UUID próprio para ler o veredito do servidor desta conclusão (cenário 4).
+    const completeUuid = crypto.randomUUID();
+    await getQueue().enqueue({
+      client_uuid: completeUuid,
+      kind: 'execution.complete',
+      payload: { execution_id: id, signature_key: signatureKey },
+      device_time: new Date().toISOString(),
+    });
+    await refreshPending();
     try {
       await flushUploads(token); // sobe a assinatura e enfileira execution.sign
-      const { rejected } = await getQueue().flush(makeSend(token));
+      await getQueue().flush(makeSend(token));
       setOffline(false);
-      if (rejected > 0) setCompleteError(true);
+      const outcome = await getQueue().statusOf(completeUuid);
+      if (outcome?.status === 'rejected') {
+        // Janela expirou com trabalho fora dela (RN-E06): não adianta retentar.
+        if (outcome.code === 'window_expired') setCompleteExpired(true);
+        else setCompleteError(true);
+      }
       await detailQ.refetch();
     } catch {
       setOffline(true); // sem rede: concluirá ao reconectar (retry automático)
@@ -375,6 +390,11 @@ export default function ExecutionPage() {
 
               {completeError ? (
                 <p className="mt-4 text-sm text-reprova">{t('completeError')}</p>
+              ) : null}
+              {completeExpired ? (
+                <p className="mt-4 rounded-folha bg-reprova/10 p-3 text-sm text-reprova">
+                  {t('completeExpired')}
+                </p>
               ) : null}
 
               {signing ? (

@@ -2,17 +2,19 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { SyncService, type MutationResult } from './sync.service';
+import { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import type { SyncMutation } from '@opsck/shared';
 
 /**
- * Gate do Sprint 0 (doc 08): cenários 1 e 3 do protocolo de sync (doc 05 §6),
- * contra o Postgres real de dev. Se este teste não passar, a decisão ADR-1 é
- * revisada AQUI, não no Sprint 6.
+ * Gate do Sprint 0 (doc 08): os 5 cenários de conflito do protocolo de sync
+ * (doc 05 §6), contra o Postgres real de dev. Se este teste não passar, a
+ * decisão ADR-1 é revisada AQUI, não no Sprint 6.
  */
 
 const prisma = new PrismaClient();
-const service = new SyncService(prisma as unknown as PrismaService);
+const audit = new AuditService(prisma as unknown as PrismaService);
+const service = new SyncService(prisma as unknown as PrismaService, audit);
 
 // IDs gerados (UUID v7 — payloads de sync exigem uuid válido).
 const orgId = uuidv7();
@@ -24,15 +26,19 @@ const versionId = uuidv7();
 const itemId = uuidv7();
 const naItemId = uuidv7(); // item número com allowNa (RN-C07)
 const photoItemId = uuidv7(); // item de foto (RN-E09)
+const lwwItemId = uuidv7(); // item para conflito last-write-wins (cenário 2)
 const execAId = uuidv7();
 const execBId = uuidv7();
 const execCId = uuidv7(); // execução atrasada (overdue) para a fila S04.1
-const execDId = uuidv7(); // execução para N/A + foto
+const execDId = uuidv7(); // execução para N/A + foto + LWW
+const execEId = uuidv7(); // expirada; trabalho DENTRO da janela (cenário 4 aceita)
+const execFId = uuidv7(); // expirada; trabalho FORA da janela (cenário 4 rejeita)
 
 const now = Date.now();
 const past = new Date(now - 60 * 60 * 1000);
 const future = new Date(now + 4 * 60 * 60 * 1000);
 const future2 = new Date(now + 8 * 60 * 60 * 1000);
+const hoursAgo = (h: number) => new Date(now - h * 60 * 60 * 1000);
 
 beforeAll(async () => {
   await prisma.organization.create({
@@ -88,6 +94,15 @@ beforeAll(async () => {
         critical: false,
         config: {},
       },
+      {
+        id: lwwItemId,
+        templateVersionId: versionId,
+        position: 3,
+        type: 'yes_no',
+        label: 'Piso lavado',
+        critical: false,
+        config: { failOn: 'no' },
+      },
     ],
   });
   await prisma.template.update({
@@ -124,7 +139,7 @@ beforeAll(async () => {
       clientUuid: uuidv7(),
     },
   });
-  // execD: em andamento com userA, para exercitar N/A e foto.
+  // execD: em andamento com userA, para exercitar N/A, foto e LWW.
   await prisma.execution.create({
     data: {
       id: execDId,
@@ -140,10 +155,51 @@ beforeAll(async () => {
       clientUuid: uuidv7(),
     },
   });
+  // execE/execF: janela e tolerância já no passado → o job as marcou `missed`.
+  // Servem ao cenário 4 (operador offline conclui após a expiração do servidor).
+  await prisma.execution.createMany({
+    data: [execEId, execFId].map((id) => ({
+      id,
+      organizationId: orgId,
+      unitId,
+      templateVersionId: versionId,
+      status: 'missed' as const,
+      assignedUserId: userAId,
+      scheduledDate: new Date(),
+      windowOpensAt: hoursAgo(6),
+      windowClosesAt: hoursAgo(4),
+      expiresAt: hoursAgo(2),
+      clientUuid: uuidv7(),
+    })),
+  });
+  // execE: trabalho capturado DENTRO da janela (device_time). execF: FORA dela.
+  await prisma.answer.createMany({
+    data: [
+      {
+        executionId: execEId,
+        templateItemId: itemId,
+        value: true,
+        result: 'pass',
+        answeredBy: userAId,
+        deviceTime: hoursAgo(5), // dentro de [6h, 4h] atrás
+        origin: 'offline',
+      },
+      {
+        executionId: execFId,
+        templateItemId: itemId,
+        value: true,
+        result: 'pass',
+        answeredBy: userAId,
+        deviceTime: hoursAgo(3), // depois do fechamento da janela (4h atrás)
+        origin: 'offline',
+      },
+    ],
+  });
 });
 
 afterAll(async () => {
-  const execIds = [execAId, execBId, execCId, execDId];
+  const execIds = [execAId, execBId, execCId, execDId, execEId, execFId];
+  await prisma.auditLog.deleteMany({ where: { organizationId: orgId } });
   await prisma.photo.deleteMany({ where: { answer: { executionId: { in: execIds } } } });
   await prisma.answer.deleteMany({ where: { executionId: { in: execIds } } });
   await prisma.syncMutation.deleteMany({ where: { userId: { in: [userAId, userBId] } } });
@@ -374,5 +430,78 @@ describe('Cenário 5 — foto anexada por mutação idempotente (RN-E09, doc 05 
     const res = byUuid(r, uuid);
     expect(res.status).toBe('rejected');
     expect(res.code).toBe('item_not_photo');
+  });
+});
+
+describe('Cenário 2 — mesmo item em dois dispositivos: LWW por device_time (RN-E08)', () => {
+  it('a resposta com maior device_time prevalece; as perdedoras ficam na trilha', async () => {
+    const at = (min: number) => new Date(now - min * 60 * 1000).toISOString();
+    const answer = (value: boolean, deviceTime: string): SyncMutation => ({
+      client_uuid: uuidv7(),
+      kind: 'execution.answer',
+      payload: { execution_id: execDId, item_id: lwwItemId, value },
+      device_time: deviceTime,
+    });
+
+    // T1 (mais antiga) grava "não" → fail.
+    await service.applyBatch(userAId, [answer(false, at(20))]);
+    // T2 (mais nova) grava "sim" → sobrescreve para pass.
+    await service.applyBatch(userAId, [answer(true, at(10))]);
+    // T3 chega DEPOIS mas é mais ANTIGA → não sobrescreve (a atual, "sim", vence).
+    const stale = answer(false, at(30));
+    const r = await service.applyBatch(userAId, [stale]);
+    const staleRes = byUuid(r, stale.client_uuid);
+    expect(staleRes.status).toBe('applied');
+    expect((staleRes.entity as { superseded?: boolean }).superseded).toBe(true);
+
+    // Canônico = a resposta de maior device_time ("sim" → pass).
+    const canonical = await prisma.answer.findUniqueOrThrow({
+      where: { executionId_templateItemId: { executionId: execDId, templateItemId: lwwItemId } },
+    });
+    expect(canonical.value).toBe(true);
+    expect(canonical.result).toBe('pass');
+
+    // Nada se perde: as versões substituídas ficaram na trilha de auditoria.
+    const trail = await prisma.auditLog.count({
+      where: { organizationId: orgId, action: 'answer.superseded', entityId: canonical.id },
+    });
+    expect(trail).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Cenário 4 — expirou offline (RN-E06 sync_tardio, doc 05 §6)', () => {
+  it('trabalho DENTRO da janela conclui como concluída com flag sync_tardio', async () => {
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuidv7(),
+        kind: 'execution.complete',
+        payload: { execution_id: execEId, signature_key: `${orgId}/signatures/e.png` },
+        device_time: hoursAgo(4.5).toISOString(), // dentro da janela [6h,4h] atrás
+      },
+    ]);
+    expect(r[0]!.status).toBe('applied');
+    expect((r[0]!.entity as { status: string }).status).toBe('completed');
+
+    const exec = await prisma.execution.findUniqueOrThrow({ where: { id: execEId } });
+    expect(exec.status).toBe('completed');
+    expect(exec.lateSync).toBe(true); // sync_tardio visível para auditoria de fraude
+  });
+
+  it('trabalho FORA da janela é rejeitado (window_expired) e as respostas ficam preservadas', async () => {
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuidv7(),
+        kind: 'execution.complete',
+        payload: { execution_id: execFId, signature_key: `${orgId}/signatures/f.png` },
+        device_time: hoursAgo(2.5).toISOString(), // depois do fechamento da janela
+      },
+    ]);
+    expect(r[0]!.status).toBe('rejected');
+    expect(r[0]!.code).toBe('window_expired');
+
+    const exec = await prisma.execution.findUniqueOrThrow({ where: { id: execFId } });
+    expect(exec.status).toBe('missed'); // não foi concluída
+    const answers = await prisma.answer.count({ where: { executionId: execFId } });
+    expect(answers).toBe(1); // respostas preservadas como anotação
   });
 });

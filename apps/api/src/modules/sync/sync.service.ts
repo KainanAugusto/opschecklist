@@ -14,6 +14,7 @@ import {
   type SyncMutation,
 } from '@opsck/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 /** Resultado por mutação (doc 06 §3). */
 export interface MutationResult {
@@ -39,7 +40,10 @@ type Outcome = Omit<MutationResult, 'client_uuid'>;
  */
 @Injectable()
 export class SyncService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async applyBatch(userId: string, mutations: SyncMutation[]): Promise<MutationResult[]> {
     const results: MutationResult[] = [];
@@ -108,7 +112,7 @@ export class SyncService {
       case 'execution.answer':
         return this.handleAnswer(tx, userId, answerPayload.parse(m.payload), m.device_time);
       case 'execution.complete':
-        return this.handleComplete(tx, userId, completePayload.parse(m.payload));
+        return this.handleComplete(tx, userId, completePayload.parse(m.payload), m.device_time);
       case 'execution.sign':
         return this.handleSign(tx, userId, signPayload.parse(m.payload));
       case 'execution.photo':
@@ -190,6 +194,66 @@ export class SyncService {
     }
     // Coluna `value` é JSON NOT NULL: N/A grava JSON `null` explícito (Prisma.JsonNull).
     const value = p.value == null ? Prisma.JsonNull : (p.value as Prisma.InputJsonValue);
+    const incomingDeviceTime = new Date(deviceTime);
+
+    // Cenário 2 (RN-E08) — mesmo item respondido em dois dispositivos: last-write-wins
+    // por device_time; ambas as versões ficam na trilha de auditoria (nada se perde).
+    const existing = await tx.answer.findUnique({
+      where: {
+        executionId_templateItemId: { executionId: p.execution_id, templateItemId: p.item_id },
+      },
+      select: { id: true, deviceTime: true, value: true, result: true, answeredBy: true },
+    });
+
+    if (existing) {
+      const orgId = await this.orgOf(tx, p.execution_id);
+      if (incomingDeviceTime < existing.deviceTime) {
+        // Chegou uma resposta mais ANTIGA depois de uma mais nova: a atual prevalece.
+        // A versão perdedora (esta) é preservada na trilha — RN-E08 "nada se perde".
+        if (orgId) {
+          await this.audit.record(
+            {
+              orgId,
+              actorId: userId,
+              action: 'answer.superseded',
+              entityType: 'answer',
+              entityId: existing.id,
+              diff: {
+                reason: 'stale_device_time',
+                value: (p.value ?? null) as Prisma.InputJsonValue,
+                result,
+                device_time: deviceTime,
+              },
+            },
+            tx,
+          );
+        }
+        return {
+          status: 'applied',
+          entity: { answer_id: existing.id, result: existing.result, superseded: true },
+        };
+      }
+      // Incoming vence (device_time >= atual): registra a versão anterior antes de sobrescrever.
+      if (orgId) {
+        await this.audit.record(
+          {
+            orgId,
+            actorId: existing.answeredBy,
+            action: 'answer.superseded',
+            entityType: 'answer',
+            entityId: existing.id,
+            diff: {
+              reason: 'overwritten',
+              value: existing.value as Prisma.InputJsonValue,
+              result: existing.result,
+              device_time: existing.deviceTime.toISOString(),
+            },
+          },
+          tx,
+        );
+      }
+    }
+
     const answer = await tx.answer.upsert({
       where: {
         executionId_templateItemId: {
@@ -202,7 +266,7 @@ export class SyncService {
         result,
         note: p.note ?? null,
         answeredBy: userId,
-        deviceTime: new Date(deviceTime),
+        deviceTime: incomingDeviceTime,
         origin: 'offline',
       },
       create: {
@@ -212,11 +276,20 @@ export class SyncService {
         result,
         note: p.note ?? null,
         answeredBy: userId,
-        deviceTime: new Date(deviceTime),
+        deviceTime: incomingDeviceTime,
         origin: 'offline',
       },
     });
     return { status: 'applied', entity: { answer_id: answer.id, result } };
+  }
+
+  /** Organização dona de uma execução — para escopar a trilha de auditoria (RN-J01). */
+  private async orgOf(tx: Prisma.TransactionClient, executionId: string): Promise<string | null> {
+    const e = await tx.execution.findUnique({
+      where: { id: executionId },
+      select: { organizationId: true },
+    });
+    return e?.organizationId ?? null;
   }
 
   /**
@@ -285,14 +358,46 @@ export class SyncService {
     tx: Prisma.TransactionClient,
     userId: string,
     p: { execution_id: string; signature_key: string },
+    deviceTime: string,
   ): Promise<Outcome> {
     const exec = await tx.execution.findUnique({ where: { id: p.execution_id } });
     if (!exec) return { status: 'rejected', code: 'execution_not_found' };
 
+    // Já concluída: primeira conclusão vence (RN-E08); esta é idempotente. A
+    // preservação da 2ª conclusão como `execucao_duplicada` é o resto do cenário 1.
+    if (exec.status === 'completed' || exec.status === 'completed_late') {
+      return { status: 'applied', entity: { execution_id: exec.id, status: exec.status } };
+    }
+
     const now = new Date();
-    // Concluída fora da janela mas dentro da tolerância → completed_late (RN-D05).
-    const late = now > exec.windowClosesAt;
-    const status = late ? 'completed_late' : 'completed';
+    // Quando o trabalho de fato terminou = maior device_time entre as respostas e a
+    // conclusão. Offline, todos são capturados no aparelho (dentro da janela); o sync
+    // chega depois. A hora do servidor (`now`) é a autoritativa para prazos (RN-E06).
+    const lastAnswer = await tx.answer.aggregate({
+      where: { executionId: p.execution_id },
+      _max: { deviceTime: true },
+    });
+    const completeDeviceTime = new Date(deviceTime);
+    const workDoneAt =
+      lastAnswer._max.deviceTime && lastAnswer._max.deviceTime > completeDeviceTime
+        ? lastAnswer._max.deviceTime
+        : completeDeviceTime;
+    const withinWindow = workDoneAt <= exec.windowClosesAt;
+    const serverLate = now > exec.windowClosesAt;
+    const expired = now > exec.expiresAt || exec.status === 'missed';
+
+    // Cenário 4 (RN-E06) — expirou no servidor E o trabalho foi feito fora da janela
+    // (device_time): rejeita a conclusão. As respostas já gravadas ficam preservadas
+    // como anotação; a UI explica o motivo.
+    if (expired && !withinWindow) {
+      return { status: 'rejected', code: 'window_expired' };
+    }
+
+    // Dentro da janela por device_time → conta no prazo (`completed`); se o servidor
+    // recebeu após a janela, marca `sync_tardio` (lateSync) para auditoria de fraude
+    // (RN-E06). Fora da janela mas ainda na tolerância → `completed_late` (RN-D05).
+    const status = withinWindow ? 'completed' : 'completed_late';
+    const lateSync = withinWindow && serverLate;
     await tx.execution.update({
       where: { id: p.execution_id },
       data: {
@@ -300,9 +405,10 @@ export class SyncService {
         completedAt: now,
         completedBy: userId,
         signatureS3Key: p.signature_key,
+        lateSync,
       },
     });
-    return { status: 'applied', entity: { execution_id: p.execution_id, status } };
+    return { status: 'applied', entity: { execution_id: p.execution_id, status, late_sync: lateSync } };
   }
 
   private async handleSign(

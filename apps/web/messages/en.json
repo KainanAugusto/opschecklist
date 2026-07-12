@@ -216,6 +216,7 @@
     "complete": "Complete checklist",
     "completing": "Completing…",
     "completeError": "Could not complete. Try again.",
+    "completeExpired": "This execution's window expired and the answers were recorded past the deadline. It couldn't be completed — your answers were kept for the manager. Talk to your manager.",
     "completeHint": "Answer every item to complete.",
     "doneTitle": "COMPLETED",
     "doneAt": "at {time}",

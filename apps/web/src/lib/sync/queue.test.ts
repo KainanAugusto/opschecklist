@@ -66,6 +66,21 @@ describe('SyncQueue — fila offline (doc 05 §6)', () => {
     expect(sends).toBe(1);
   });
 
+  it('statusOf devolve o veredito do servidor por client_uuid (cenário 4)', async () => {
+    const m = makeMutation('execution.complete', {
+      execution_id: crypto.randomUUID(),
+      signature_key: 'sig/x.png',
+    });
+    await queue.enqueue(m);
+    const send = async (batch: SyncMutation[]): Promise<SyncBatchResponse> => ({
+      results: [{ client_uuid: batch[0]!.client_uuid, status: 'rejected', code: 'window_expired' }],
+    });
+    await queue.flush(send);
+
+    expect(await queue.statusOf(m.client_uuid)).toEqual({ status: 'rejected', code: 'window_expired' });
+    expect(await queue.statusOf(crypto.randomUUID())).toBeNull();
+  });
+
   it('replayed conta como aceito (servidor já tem)', async () => {
     await queue.enqueue(
       makeMutation('execution.answer', {

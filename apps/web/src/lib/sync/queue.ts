@@ -51,6 +51,12 @@ export class SyncQueue {
     return this.db.mutations.where('status').equals('pending').sortBy('seq');
   }
 
+  /** Situação de uma mutação por client_uuid — a UI lê o veredito do servidor. */
+  async statusOf(clientUuid: string): Promise<{ status: QueueStatus; code?: string } | null> {
+    const row = await this.db.mutations.where('client_uuid').equals(clientUuid).first();
+    return row ? { status: row.status, code: row.code } : null;
+  }
+
   /**
    * Envia o lote pendente em ordem e concilia os resultados (doc 06 §3).
    * Retorna quantas foram aceitas (applied/replayed). Rejeitadas ficam marcadas

@@ -216,6 +216,7 @@
     "complete": "Concluir checklist",
     "completing": "Concluindo…",
     "completeError": "Não foi possível concluir. Tente de novo.",
+    "completeExpired": "A janela desta execução expirou e as respostas foram registradas fora do prazo. Ela não pôde ser concluída — suas respostas ficaram preservadas para o gestor. Fale com seu gestor.",
     "completeHint": "Responda todos os itens para concluir.",
     "doneTitle": "CONCLUÍDO",
     "doneAt": "às {time}",
