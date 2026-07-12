@@ -17,6 +17,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PublicLibraryModule } from './modules/public-library/public-library.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { FilesModule } from './modules/files/files.module';
 
 /**
  * Composição raiz. Módulos espelham os domínios do doc 02 / doc 05 §3.
@@ -41,6 +42,7 @@ import { JobsModule } from './modules/jobs/jobs.module';
     PublicLibraryModule,
     AuditModule,
     JobsModule,
+    FilesModule,
   ],
 })
 export class AppModule {}

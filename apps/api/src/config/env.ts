@@ -12,6 +12,9 @@ const envSchema = z.object({
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
+  // Storage de objetos (RN-J03). Em dev, driver de disco local (STORAGE_DIR);
+  // em produção troca-se por S3 mantendo a mesma interface (StorageService).
+  STORAGE_DIR: z.string().default('.storage'),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,5 +1,10 @@
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3333/v1';
 
+/** URL de uma evidência (assinatura/foto) servida pela API (RN-E04/E09). */
+export function fileUrl(key: string): string {
+  return `${BASE}/files/${key}`;
+}
+
 export interface Problem {
   type?: string;
   title?: string;

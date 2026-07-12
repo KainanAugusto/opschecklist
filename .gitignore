@@ -38,3 +38,7 @@ pnpm-debug.log*
 
 # Local infra volumes
 .docker-data/
+
+# Storage de objetos (driver de disco local em dev)
+.storage/
+apps/api/.storage/

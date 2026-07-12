@@ -219,7 +219,11 @@
     "savedOnDevice": "Saved on device. Syncs on its own when the network is back.",
     "syncPending": "syncing…",
     "allSaved": "saved",
-    "completeOffline": "No internet now — it will complete on its own when reconnected."
+    "completeOffline": "No internet now — it will complete on its own when reconnected.",
+    "signHere": "Sign to complete",
+    "signClear": "Clear",
+    "signCancel": "Back",
+    "signAndComplete": "Sign and complete"
   },
   "adhoc": {
     "back": "← Queue",
@@ -267,6 +271,7 @@
     "rectifyPlaceholder": "Rectification note (dated and signed by you)…",
     "rectifyAdd": "Add rectification",
     "rectifySaving": "Saving…",
-    "rectifyError": "Could not save the rectification."
+    "rectifyError": "Could not save the rectification.",
+    "signatureAlt": "Executor signature"
   }
 }

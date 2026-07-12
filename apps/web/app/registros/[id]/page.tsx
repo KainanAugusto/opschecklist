@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ItemType } from '@opsck/shared';
 import { Folha, PillStatus, type PillTone } from '@opsck/ui';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, fileUrl } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 
 interface Answer {
@@ -42,6 +42,7 @@ interface Detail {
   completedAt: string | null;
   completedBy: { id: string; name: string } | null;
   lateSync: boolean;
+  signatureKey: string | null;
   items: DetailItem[];
   rectifications: Rectification[];
 }
@@ -144,6 +145,13 @@ export default function RegistroDetailPage() {
                 <p className="mt-1 text-sm text-aco">
                   {t('signedBy', { name: d.completedBy.name, time: dt(d.completedAt) })}
                 </p>
+              ) : null}
+              {d.signatureKey ? (
+                <img
+                  src={fileUrl(d.signatureKey)}
+                  alt={t('signatureAlt')}
+                  className="mt-2 h-20 rounded-folha border border-aco/20 bg-loza p-1"
+                />
               ) : null}
             </div>
             {d.lateSync ? <PillStatus tone="janela">{t('lateSync')}</PillStatus> : null}

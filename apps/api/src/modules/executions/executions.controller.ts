@@ -105,6 +105,10 @@ export class ExecutionsController {
         ? { id: e.completedByUser.id, name: e.completedByUser.name }
         : null,
       lateSync: e.lateSync,
+      // Chave da assinatura: só quando é evidência real de storage (não o marcador
+      // offline `sig:...`). O front monta a URL /v1/files/<key> (RN-E04).
+      signatureKey:
+        e.signatureS3Key && e.signatureS3Key.includes('/signatures/') ? e.signatureS3Key : null,
       assignedUser: e.assignedUser ? { id: e.assignedUser.id, name: e.assignedUser.name } : null,
       items: e.templateVersion.items.map((it) => {
         const a = answerByItem.get(it.id);

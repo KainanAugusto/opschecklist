@@ -11,6 +11,7 @@ import { apiFetch } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { getQueue, makeSend, pendingCount } from '@/lib/sync/client';
 import { ExecutionItem, type AnswerState, type AnswerValue, type ExecItem } from '@/components/execution-item';
+import { SignaturePad, type SignaturePadHandle } from '@/components/signature-pad';
 
 interface DetailAnswer {
   value: unknown;
@@ -83,6 +84,9 @@ export default function ExecutionPage() {
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [hasInk, setHasInk] = useState(false);
+  const padRef = useRef<SignaturePadHandle>(null);
   // Estado de sync offline (S04.2): `offline` = último flush falhou/sem rede;
   // `pending` = mutações no IndexedDB ainda não confirmadas pelo servidor.
   const [offline, setOffline] = useState(false);
@@ -213,18 +217,27 @@ export default function ExecutionPage() {
     setClaiming(false);
   }
 
-  async function complete() {
+  // RN-E04: conclusão exige assinatura do executor (traço no canvas). Online, a
+  // assinatura sobe para o storage e a chave real vai no complete; offline, cai
+  // no marcador (o traço não sobe agora) e conclui ao reconectar. A conclusão
+  // entra na MESMA fila das respostas: a ordem (seq) garante respostas antes.
+  async function complete(sigBase64: string | null) {
     setCompleting(true);
     setCompleteError(false);
-    // RN-E04: conclusão exige assinatura do executor. A assinatura por traço no
-    // canvas + upload chega junto com fotos (E09); aqui a confirmação do executor
-    // autenticado é a assinatura, registrada com data/hora no servidor.
-    // A conclusão entra na MESMA fila das respostas: a ordem (seq) garante que as
-    // respostas são aplicadas antes do complete. Offline → conclui ao reconectar.
-    await enqueue('execution.complete', {
-      execution_id: id,
-      signature_key: `sig:${meId ?? 'op'}:${Date.now()}`,
-    });
+    let signatureKey = `sig:${meId ?? 'op'}:${Date.now()}`;
+    if (sigBase64) {
+      try {
+        const up = await apiFetch<{ key: string }>('/uploads', {
+          method: 'POST',
+          token,
+          body: { kind: 'signature', contentType: 'image/png', data: sigBase64 },
+        });
+        signatureKey = up.key;
+      } catch {
+        // offline: assinatura desenhada não sobe agora; conclui com marcador.
+      }
+    }
+    await enqueue('execution.complete', { execution_id: id, signature_key: signatureKey });
     try {
       const { rejected } = await getQueue().flush(makeSend(token));
       setOffline(false);
@@ -234,6 +247,7 @@ export default function ExecutionPage() {
       setOffline(true); // sem rede: concluirá ao reconectar (retry automático)
     } finally {
       setCompleting(false);
+      setSigning(false);
       setPending(await pendingCount());
     }
   }
@@ -341,18 +355,55 @@ export default function ExecutionPage() {
               {completeError ? (
                 <p className="mt-4 text-sm text-reprova">{t('completeError')}</p>
               ) : null}
-              <button
-                onClick={complete}
-                disabled={!allAnswered || completing}
-                className="mt-4 min-h-[52px] w-full rounded-folha bg-tinta px-4 text-lg font-bold uppercase tracking-wide text-loza hover:opacity-90 disabled:opacity-40"
-              >
-                {completing ? t('completing') : t('complete')}
-              </button>
-              {!allAnswered ? (
-                <p className="mt-2 text-center text-xs text-aco">{t('completeHint')}</p>
-              ) : offline ? (
-                <p className="mt-2 text-center text-xs text-janela">{t('completeOffline')}</p>
-              ) : null}
+
+              {signing ? (
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-medium text-tinta">{t('signHere')}</p>
+                  <SignaturePad ref={padRef} onInk={setHasInk} />
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        padRef.current?.clear();
+                      }}
+                      className="rounded-folha border border-aco/30 px-3 py-2 text-sm text-tinta hover:bg-loza"
+                    >
+                      {t('signClear')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSigning(false);
+                        setHasInk(false);
+                      }}
+                      className="rounded-folha border border-aco/30 px-3 py-2 text-sm text-tinta hover:bg-loza"
+                    >
+                      {t('signCancel')}
+                    </button>
+                    <button
+                      onClick={() => complete(padRef.current?.toBase64() ?? null)}
+                      disabled={!hasInk || completing}
+                      className="ml-auto min-h-[48px] flex-1 rounded-folha bg-tinta px-4 font-bold uppercase tracking-wide text-loza hover:opacity-90 disabled:opacity-40"
+                    >
+                      {completing ? t('completing') : t('signAndComplete')}
+                    </button>
+                  </div>
+                  {offline ? (
+                    <p className="mt-2 text-center text-xs text-janela">{t('completeOffline')}</p>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setSigning(true)}
+                    disabled={!allAnswered || completing}
+                    className="mt-4 min-h-[52px] w-full rounded-folha bg-tinta px-4 text-lg font-bold uppercase tracking-wide text-loza hover:opacity-90 disabled:opacity-40"
+                  >
+                    {t('complete')}
+                  </button>
+                  {!allAnswered ? (
+                    <p className="mt-2 text-center text-xs text-aco">{t('completeHint')}</p>
+                  ) : null}
+                </>
+              )}
             </>
           ) : null}
 

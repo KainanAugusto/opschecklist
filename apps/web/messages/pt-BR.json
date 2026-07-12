@@ -219,7 +219,11 @@
     "savedOnDevice": "Salvo no aparelho. Sincroniza sozinho ao voltar a rede.",
     "syncPending": "sincronizando…",
     "allSaved": "salvo",
-    "completeOffline": "Sem internet agora — vai concluir sozinho ao reconectar."
+    "completeOffline": "Sem internet agora — vai concluir sozinho ao reconectar.",
+    "signHere": "Assine para concluir",
+    "signClear": "Limpar",
+    "signCancel": "Voltar",
+    "signAndComplete": "Assinar e concluir"
   },
   "adhoc": {
     "back": "← Fila",
@@ -267,6 +271,7 @@
     "rectifyPlaceholder": "Anotação de retificação (datada e assinada por você)…",
     "rectifyAdd": "Adicionar retificação",
     "rectifySaving": "Salvando…",
-    "rectifyError": "Não foi possível salvar a retificação."
+    "rectifyError": "Não foi possível salvar a retificação.",
+    "signatureAlt": "Assinatura do executor"
   }
 }
