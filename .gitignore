@@ -10,6 +10,11 @@ out/
 .turbo/
 *.tsbuildinfo
 
+# Service Worker gerado (Serwist) — artefato de build
+apps/web/public/sw.js
+apps/web/public/sw.js.map
+apps/web/public/swe-worker-*.js
+
 # Prisma
 apps/api/prisma/generated/
 

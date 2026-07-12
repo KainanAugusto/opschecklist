@@ -1,7 +1,17 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import withSerwistInit from '@serwist/next';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+// Service Worker (S04.2 / doc 10 §3): precache do shell + runtime caching para
+// o app abrir e rodar sem rede no Chrome/Android. Desligado em dev (fricção HMR).
+const withSerwist = withSerwistInit({
+  swSrc: 'app/sw.ts',
+  swDest: 'public/sw.js',
+  disable: process.env.NODE_ENV === 'development',
+  reloadOnOnline: true,
+});
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -11,4 +21,4 @@ const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
 };
 
-export default withNextIntl(nextConfig);
+export default withSerwist(withNextIntl(nextConfig));
