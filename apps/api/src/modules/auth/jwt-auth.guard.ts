@@ -27,7 +27,10 @@ export class JwtAuthGuard implements CanActivate {
       req.auth = { userId: claims.sub, orgId: claims.org, role: claims.role };
       return true;
     } catch {
-      throw new UnauthorizedException({ type: 'invalid_token', title: 'Sessão inválida ou expirada' });
+      throw new UnauthorizedException({
+        type: 'invalid_token',
+        title: 'Sessão inválida ou expirada',
+      });
     }
   }
 }

@@ -22,7 +22,7 @@ export default async function Home() {
             {t('cta')}
           </a>
           <a
-            href="/modelos"
+            href="/checklists"
             className="rounded-folha border border-aco/30 px-5 py-3 font-medium text-tinta transition-colors hover:bg-loza"
           >
             {t('secondary')}

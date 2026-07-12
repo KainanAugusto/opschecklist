@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
-import type { Organization, Unit, User } from '@prisma/client';
+import { Prisma, type Organization, type Unit, type User } from '@prisma/client';
+import { itemConfigSchemaFor } from '@opsck/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import type { RegisterDto } from './dto';
 
@@ -26,7 +27,9 @@ export class AuthService {
    * O criador nasce Admin ativo. E-mail de verificação fica para o módulo de
    * notificações (S7); não bloqueamos o onboarding por ele (doc 01 — ativação).
    */
-  async register(dto: RegisterDto): Promise<{ organization: Organization; user: User; unit: Unit }> {
+  async register(
+    dto: RegisterDto,
+  ): Promise<{ organization: Organization; user: User; unit: Unit }> {
     const slug = await this.uniqueSlug(dto.organizationName);
     const passwordHash = await hash(dto.password); // @node-rs/argon2 → argon2id (RN/NFR-05)
 
@@ -49,7 +52,42 @@ export class AuthService {
         data: { organizationId: organization.id, name: dto.unitName, timezone: dto.timezone },
       });
       await tx.userUnit.create({ data: { userId: user.id, unitId: unit.id } });
+
+      // Continuidade do funil (RN-K02): a conta nasce com o checklist do gerador
+      // público já importado como template editável (versão 1).
+      if (dto.importChecklist) {
+        await this.importFunnelChecklist(tx, organization.id, user.id, dto.importChecklist);
+      }
       return { organization, user, unit };
+    });
+  }
+
+  /** Copia o checklist do funil como template da nova organização (RN-K02). */
+  private async importFunnelChecklist(
+    tx: Prisma.TransactionClient,
+    orgId: string,
+    userId: string,
+    checklist: NonNullable<RegisterDto['importChecklist']>,
+  ): Promise<void> {
+    const template = await tx.template.create({
+      data: { organizationId: orgId, createdBy: userId },
+    });
+    const version = await tx.templateVersion.create({
+      data: { templateId: template.id, version: 1, name: checklist.title, createdBy: userId },
+    });
+    await tx.templateItem.createMany({
+      data: checklist.items.map((it, position) => ({
+        templateVersionId: version.id,
+        position,
+        type: it.type,
+        label: it.label,
+        critical: it.critical ?? false,
+        config: itemConfigSchemaFor(it.type).parse({}) as Prisma.InputJsonValue,
+      })),
+    });
+    await tx.template.update({
+      where: { id: template.id },
+      data: { currentVersionId: version.id },
     });
   }
 

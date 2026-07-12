@@ -649,3 +649,15 @@ model PublicTemplate {
   @@index([segment, locale])
   @@map("public_templates")
 }
+
+// Contador diário de downloads do gerador público por dispositivo (RN-K02):
+// acima de 3/dia exige criar conta. Sem PII — só um id de dispositivo opaco.
+model PublicGeneration {
+  deviceId  String
+  day       DateTime @db.Date
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@id([deviceId, day])
+  @@map("public_generations")
+}

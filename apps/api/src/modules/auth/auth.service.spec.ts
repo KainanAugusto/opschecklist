@@ -16,6 +16,19 @@ const createdOrgIds: string[] = [];
 
 async function cleanupOrg(orgId: string) {
   await prisma.userUnit.deleteMany({ where: { unit: { organizationId: orgId } } });
+  const tpls = await prisma.template.findMany({
+    where: { organizationId: orgId },
+    select: { id: true },
+  });
+  await prisma.template.updateMany({
+    where: { organizationId: orgId },
+    data: { currentVersionId: null },
+  });
+  await prisma.templateItem.deleteMany({
+    where: { templateVersion: { templateId: { in: tpls.map((t) => t.id) } } },
+  });
+  await prisma.templateVersion.deleteMany({ where: { templateId: { in: tpls.map((t) => t.id) } } });
+  await prisma.template.deleteMany({ where: { organizationId: orgId } });
   await prisma.unit.deleteMany({ where: { organizationId: orgId } });
   await prisma.user.deleteMany({ where: { organizationId: orgId } });
   await prisma.organization.deleteMany({ where: { id: orgId } });
@@ -64,6 +77,35 @@ describe('AuthService.register (S01.1)', () => {
     });
     createdOrgIds.push(organization.id);
     expect(organization.slug).toMatch(/^restaurante-do-ricardo-\d+$/);
+  });
+
+  it('importa o checklist do funil como template da nova conta (RN-K02)', async () => {
+    const { organization } = await service.register({
+      name: 'Funil',
+      email: `funil+${Date.now()}@teste.com`,
+      password: 'senha-forte-123',
+      organizationName: 'Bar do Funil',
+      unitName: 'U',
+      timezone: 'America/Sao_Paulo',
+      locale: 'pt-BR',
+      importChecklist: {
+        title: 'Abertura do Bar',
+        items: [
+          { label: 'Luzes ligadas', type: 'yes_no' },
+          { label: 'Temperatura da geladeira', type: 'number', critical: true },
+        ],
+      },
+    });
+    createdOrgIds.push(organization.id);
+
+    const template = await prisma.template.findFirst({
+      where: { organizationId: organization.id },
+      include: { currentVersion: { include: { items: { orderBy: { position: 'asc' } } } } },
+    });
+    expect(template).not.toBeNull();
+    expect(template!.currentVersion?.name).toBe('Abertura do Bar');
+    expect(template!.currentVersion?.items).toHaveLength(2);
+    expect(template!.currentVersion?.items[1]?.critical).toBe(true);
   });
 });
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   PDFDocument,
   StandardFonts,
+  degrees,
   rgb,
   type PDFFont,
   type PDFImage,
@@ -298,7 +299,143 @@ export async function buildHistoryPdf(data: HistoryPdfData): Promise<GeneratedPd
   return { bytes, contentHash };
 }
 
+export interface PublicChecklistItem {
+  label: string;
+  type: string;
+  critical?: boolean;
+}
+export interface PublicChecklistData {
+  title: string;
+  segment?: string;
+  items: PublicChecklistItem[];
+}
+
+/**
+ * PDF do gerador público (E09/S09.1, RN-K01): checklist imprimível com **marca
+ * d'água discreta** do OpsChecklist. Sem hash (não é registro de auditoria) — é
+ * material de funil; a marca d'água só sai criando conta (RN-K02).
+ */
+export async function buildPublicChecklistPdf(data: PublicChecklistData): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(data.title);
+  doc.setProducer('OpsChecklist');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  let page = doc.addPage([PAGE.w, PAGE.h]);
+  watermark(page, bold);
+  let y = PAGE.h - MARGIN;
+
+  const write = (
+    text: string,
+    opts: { size: number; font: PDFFont; color: ReturnType<typeof rgb>; indent?: number },
+  ) => {
+    const maxW = PAGE.w - MARGIN * 2 - (opts.indent ?? 0);
+    for (const line of wrap(text, opts.font, opts.size, maxW)) {
+      if (y < BOTTOM + 24) {
+        publicFooter(page, font);
+        page = doc.addPage([PAGE.w, PAGE.h]);
+        watermark(page, bold);
+        y = PAGE.h - MARGIN;
+      }
+      page.drawText(line, {
+        x: MARGIN + (opts.indent ?? 0),
+        y,
+        size: opts.size,
+        font: opts.font,
+        color: opts.color,
+      });
+      y -= opts.size + 5;
+    }
+  };
+
+  write('OPSCHECKLIST', { size: 11, font: bold, color: GREEN });
+  y -= 4;
+  write(data.title, { size: 20, font: bold, color: INK });
+  if (data.segment) write(data.segment.toUpperCase(), { size: 9, font, color: STEEL });
+  y -= 6;
+  page.drawLine({
+    start: { x: MARGIN, y },
+    end: { x: PAGE.w - MARGIN, y },
+    thickness: 0.5,
+    color: STEEL,
+  });
+  y -= 18;
+
+  for (const it of data.items) {
+    if (y < BOTTOM + 40) {
+      publicFooter(page, font);
+      page = doc.addPage([PAGE.w, PAGE.h]);
+      watermark(page, bold);
+      y = PAGE.h - MARGIN;
+    }
+    page.drawRectangle({
+      x: MARGIN,
+      y: y - 9,
+      width: 12,
+      height: 12,
+      borderColor: STEEL,
+      borderWidth: 1,
+    });
+    write(`${it.label}${it.critical ? '  [CRÍTICO]' : ''}`, {
+      size: 12,
+      font,
+      color: INK,
+      indent: 22,
+    });
+    write(typeHint(it.type), { size: 8, font, color: STEEL, indent: 22 });
+    y -= 6;
+  }
+
+  publicFooter(page, font);
+  return doc.save();
+}
+
 // — helpers —
+
+/** Marca d'água diagonal discreta (RN-K01). */
+function watermark(page: PDFPage, font: PDFFont): void {
+  const light = rgb(0.85, 0.88, 0.87);
+  for (let i = -1; i < 4; i++) {
+    page.drawText('OpsChecklist', {
+      x: 40,
+      y: 120 + i * 200,
+      size: 42,
+      font,
+      color: light,
+      rotate: degrees(35),
+      opacity: 0.35,
+    });
+  }
+}
+
+function publicFooter(page: PDFPage, font: PDFFont): void {
+  page.drawLine({
+    start: { x: MARGIN, y: BOTTOM - 14 },
+    end: { x: PAGE.w - MARGIN, y: BOTTOM - 14 },
+    thickness: 0.5,
+    color: STEEL,
+  });
+  page.drawText(
+    'Gerado com OpsChecklist — crie sua conta grátis para remover a marca e salvar em opschecklist.com',
+    {
+      x: MARGIN,
+      y: BOTTOM - 28,
+      size: 7,
+      font,
+      color: STEEL,
+    },
+  );
+}
+
+const typeHint = (type: string): string =>
+  ({
+    yes_no: 'Sim  /  Nao',
+    number: 'Valor: __________',
+    choice: 'Selecione uma opcao',
+    text: 'Anotacao: __________________________',
+    photo: 'Evidencia: foto',
+  })[type] ?? '';
 
 async function tryEmbed(doc: PDFDocument, input: PdfImageInput): Promise<PDFImage | null> {
   const ext = input.ext.toLowerCase();
