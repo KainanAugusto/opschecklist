@@ -132,6 +132,12 @@ export default function EquipePage() {
           >
             Modelos
           </Link>
+          <Link
+            href="/plano"
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            Plano
+          </Link>
           <button
             onClick={logout}
             className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"

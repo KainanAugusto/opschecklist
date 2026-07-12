@@ -27,7 +27,8 @@
     "templates": "Templates",
     "logout": "Sign out",
     "dashboard": "Dashboard",
-    "reports": "Reports"
+    "reports": "Reports",
+    "plan": "Plan"
   },
   "team": {
     "title": "Team",
@@ -458,5 +459,34 @@
     "exportError": "Couldn't generate the PDF.",
     "generatedAsync": "Over 50 executions: the PDF is generated in the background and the link arrives by email and in-app.",
     "exporting": "Generating…"
+  },
+  "plan": {
+    "title": "Plan & billing",
+    "subtitle": "Subscribe, upgrade, or manage your subscription.",
+    "back": "← Team",
+    "loading": "Loading…",
+    "loadError": "Couldn’t load the plan.",
+    "onlyAdmin": "Only the Admin manages the plan.",
+    "currentPlan": "Current plan",
+    "status_active": "Active",
+    "status_read_only": "Read-only",
+    "status_archived": "Archived",
+    "readOnlyBanner": "Your account is read-only: you can see everything but can’t execute or change. Subscribe or settle payment to resume.",
+    "archivedBanner": "Account archived for non-payment. Settle payment to reactivate — your data is preserved.",
+    "trialActive": "Pro trial until {date}",
+    "usageTitle": "Plan usage",
+    "units": "Units",
+    "checklists": "Active checklists",
+    "users": "Users",
+    "unlimited": "unlimited",
+    "trialCta": "Start 14-day free trial (Pro)",
+    "trialStarting": "Starting…",
+    "trialUsed": "Trial already used.",
+    "upgradeStarter": "Subscribe to Starter",
+    "upgradePro": "Subscribe to Pro",
+    "manage": "Manage subscription",
+    "stripeOff": "Checkout is disabled in this environment (Stripe not configured).",
+    "actionError": "Couldn’t complete the action.",
+    "monthly": "US$ {price}/mo"
   }
 }

@@ -4,6 +4,8 @@ import { Roles } from '../../common/auth/roles.decorator';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { toPublicUser } from '../../common/user-view';
+import { PlanLimit } from '../billing/plan-limit.decorator';
+import { PlanLimitGuard } from '../billing/plan-limit.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UsersService } from './users.service';
 import {
@@ -13,7 +15,7 @@ import {
   type UpdateUserDto,
 } from './dto';
 
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, PlanLimitGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
@@ -31,8 +33,9 @@ export class UsersController {
     };
   }
 
-  /** POST /v1/users/pin-operator — operador sem e-mail (RN-A06). */
+  /** POST /v1/users/pin-operator — operador sem e-mail (RN-A06). Limite do plano (RN-I02). */
   @Roles('admin', 'manager')
+  @PlanLimit('users')
   @Post('pin-operator')
   async pinOperator(
     @CurrentUser() auth: AuthContext,

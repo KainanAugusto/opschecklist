@@ -27,7 +27,8 @@
     "templates": "Modelos",
     "logout": "Sair",
     "dashboard": "Painel",
-    "reports": "Relatórios"
+    "reports": "Relatórios",
+    "plan": "Plano"
   },
   "team": {
     "title": "Equipe",
@@ -458,5 +459,34 @@
     "exportError": "Não foi possível gerar o PDF.",
     "generatedAsync": "Mais de 50 execuções: o PDF é gerado em segundo plano e o link chega por e-mail e na central.",
     "exporting": "Gerando…"
+  },
+  "plan": {
+    "title": "Plano e cobrança",
+    "subtitle": "Assine, faça upgrade ou gerencie sua assinatura.",
+    "back": "← Equipe",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar o plano.",
+    "onlyAdmin": "Só o Admin gerencia o plano.",
+    "currentPlan": "Plano atual",
+    "status_active": "Ativa",
+    "status_read_only": "Modo leitura",
+    "status_archived": "Arquivada",
+    "readOnlyBanner": "Sua conta está em modo leitura: dá para ver tudo, mas não executar nem alterar. Assine ou regularize o pagamento para voltar a operar.",
+    "archivedBanner": "Conta arquivada por inadimplência. Regularize o pagamento para reativar — seus dados estão preservados.",
+    "trialActive": "Teste Pro até {date}",
+    "usageTitle": "Uso do plano",
+    "units": "Unidades",
+    "checklists": "Checklists ativos",
+    "users": "Usuários",
+    "unlimited": "ilimitado",
+    "trialCta": "Iniciar teste grátis de 14 dias (Pro)",
+    "trialStarting": "Iniciando…",
+    "trialUsed": "Teste já utilizado.",
+    "upgradeStarter": "Assinar Starter",
+    "upgradePro": "Assinar Pro",
+    "manage": "Gerenciar assinatura",
+    "stripeOff": "O checkout está desativado neste ambiente (Stripe não configurado).",
+    "actionError": "Não foi possível concluir a ação.",
+    "monthly": "US$ {price}/mês"
   }
 }

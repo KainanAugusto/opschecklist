@@ -8,7 +8,8 @@ import { loadEnv } from './config/env';
 
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
-  const app = await NestFactory.create(AppModule);
+  // rawBody: preserva o corpo cru p/ verificar a assinatura do webhook Stripe (S08.1).
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.setGlobalPrefix('v1'); // doc 06 §1 — versionada por prefixo
   app.use(cookieParser()); // lê o cookie httpOnly de refresh (doc 05 §3)

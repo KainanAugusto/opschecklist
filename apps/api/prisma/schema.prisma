@@ -48,6 +48,14 @@ enum SubscriptionStatus {
   incomplete
 }
 
+// Situação da conta para enforcement (RN-I03/I05). Derivada do ciclo de vida de
+// billing pelo job/webhook; é a chave do modo leitura e do arquivamento.
+enum AccountStatus {
+  active
+  read_only
+  archived
+}
+
 enum ItemType {
   yes_no
   choice
@@ -104,27 +112,28 @@ enum ReportStatus {
 // ──────────────────────────────────────────────── Identidade e tenancy (doc 04)
 
 model Organization {
-  id          String    @id @default(uuid(7))
-  name        String
-  slug        String    @unique
-  plan        Plan      @default(free)
-  trialEndsAt DateTime? @db.Timestamptz(6)
-  settings    Json      @default("{}") // exigência de foto em NC (RN-G05) etc.
-  locale      String    @default("pt-BR")
-  region      String    @default("us-east-1") // RN-J05
-  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  id            String        @id @default(uuid(7))
+  name          String
+  slug          String        @unique
+  plan          Plan          @default(free)
+  accountStatus AccountStatus @default(active) // RN-I03/I05 (modo leitura/arquivada)
+  trialEndsAt   DateTime?     @db.Timestamptz(6) // fim do trial; != null ⇒ trial já usado (RN-I03)
+  settings      Json          @default("{}") // exigência de foto em NC (RN-G05) etc.
+  locale        String        @default("pt-BR")
+  region        String        @default("us-east-1") // RN-J05
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
 
-  units        Unit[]
-  users        User[]
-  subscription Subscription?
-  templates    Template[]
-  invites      Invite[]
-  schedules    Schedule[]
-  executions   Execution[]
-  issues       Issue[]
-  auditLogs    AuditLog[]
+  units          Unit[]
+  users          User[]
+  subscription   Subscription?
+  templates      Template[]
+  invites        Invite[]
+  schedules      Schedule[]
+  executions     Execution[]
+  issues         Issue[]
+  auditLogs      AuditLog[]
   rectifications Rectification[]
-  reports      Report[]
+  reports        Report[]
 
   @@map("organizations")
 }
@@ -254,11 +263,22 @@ model Subscription {
   status               SubscriptionStatus @default(trialing)
   currentPeriodEnd     DateTime?          @db.Timestamptz(6)
   unitQuantity         Int                @default(1)
+  pastDueSince         DateTime?          @db.Timestamptz(6) // início do dunning (RN-I05)
+  readOnlySince        DateTime?          @db.Timestamptz(6) // início do modo leitura por inadimplência (RN-I05)
   updatedAt            DateTime           @updatedAt @db.Timestamptz(6)
 
   organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("subscriptions")
+}
+
+// Idempotência dos webhooks Stripe (RN-I06, doc 06 §1): um evento por id.
+model ProcessedWebhook {
+  id          String   @id // Stripe event.id
+  type        String
+  processedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("processed_webhooks")
 }
 
 // ─────────────────────────────────────────────────────────── Templates (doc 04)

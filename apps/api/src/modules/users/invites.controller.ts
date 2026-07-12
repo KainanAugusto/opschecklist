@@ -4,6 +4,8 @@ import { Roles } from '../../common/auth/roles.decorator';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { toPublicUser } from '../../common/user-view';
+import { PlanLimit } from '../billing/plan-limit.decorator';
+import { PlanLimitGuard } from '../billing/plan-limit.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { InvitesService } from './invites.service';
 import { acceptInviteSchema, inviteSchema, type AcceptInviteDto, type InviteDto } from './dto';
@@ -20,9 +22,10 @@ export class InvitesController {
     return { data: await this.invites.list(auth.orgId) };
   }
 
-  /** POST /v1/invites — cria convite (RN-A05). Token devolvido p/ dev/QA até o S7. */
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  /** POST /v1/invites — cria convite (RN-A05). Limite de usuários do plano (RN-I02). */
+  @UseGuards(JwtAuthGuard, RolesGuard, PlanLimitGuard)
   @Roles('admin', 'manager')
+  @PlanLimit('users')
   @Post()
   create(
     @CurrentUser() auth: AuthContext,

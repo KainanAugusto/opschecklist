@@ -4,6 +4,8 @@ import { CurrentUser, type AuthContext } from '../../common/auth/current-user.de
 import { Roles } from '../../common/auth/roles.decorator';
 import { RolesGuard } from '../../common/auth/roles.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { PlanLimit } from '../billing/plan-limit.decorator';
+import { PlanLimitGuard } from '../billing/plan-limit.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TemplatesService } from './templates.service';
 import {
@@ -113,7 +115,9 @@ export class TemplatesController {
     return toView(await this.templates.createVersion(auth.orgId, auth.userId, id, dto));
   }
 
-  /** POST /v1/templates/:id/publish — RN-C01. */
+  /** POST /v1/templates/:id/publish — RN-C01. Limite de checklists ativos (RN-I02). */
+  @UseGuards(PlanLimitGuard)
+  @PlanLimit('activeChecklists')
   @Post(':id/publish')
   async publish(
     @CurrentUser() auth: AuthContext,

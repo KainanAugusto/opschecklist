@@ -27,7 +27,8 @@ export class UsersService {
     const unit = await this.prisma.unit.findFirst({
       where: { id: dto.unitId, organizationId: orgId },
     });
-    if (!unit) throw new NotFoundException({ type: 'unit_not_found', title: 'Unidade inexistente' });
+    if (!unit)
+      throw new NotFoundException({ type: 'unit_not_found', title: 'Unidade inexistente' });
 
     // PIN é hasheado; garantimos unicidade comparando com os operadores da unidade.
     const operators = await this.prisma.user.findMany({
@@ -47,7 +48,13 @@ export class UsersService {
     const pinHash = await hash(dto.pin);
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { organizationId: orgId, name: dto.name, role: 'operator', pinHash, status: 'active' },
+        data: {
+          organizationId: orgId,
+          name: dto.name,
+          role: 'operator',
+          pinHash,
+          status: 'active',
+        },
       });
       await tx.userUnit.create({ data: { userId: user.id, unitId: dto.unitId } });
       return user;
@@ -59,7 +66,8 @@ export class UsersService {
     const target = await this.prisma.user.findFirst({
       where: { id: userId, organizationId: orgId },
     });
-    if (!target) throw new NotFoundException({ type: 'not_found', title: 'Usuário não encontrado' });
+    if (!target)
+      throw new NotFoundException({ type: 'not_found', title: 'Usuário não encontrado' });
 
     const demotesLastAdmin =
       target.role === 'admin' &&
@@ -99,7 +107,10 @@ export class UsersService {
       where: { organizationId: orgId, id: { in: unitIds } },
     });
     if (count !== unitIds.length) {
-      throw new NotFoundException({ type: 'unit_not_found', title: 'Unidade inexistente na organização' });
+      throw new NotFoundException({
+        type: 'unit_not_found',
+        title: 'Unidade inexistente na organização',
+      });
     }
   }
 }

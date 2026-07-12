@@ -15,6 +15,13 @@ const envSchema = z.object({
   // Storage de objetos (RN-J03). Em dev, driver de disco local (STORAGE_DIR);
   // em produção troca-se por S3 mantendo a mesma interface (StorageService).
   STORAGE_DIR: z.string().default('.storage'),
+  // Billing (E08, RN-I). Opcionais: sem chave, checkout/portal ficam desligados
+  // e devolvem `billing_not_configured`; o resto (limites, trial, ciclo de vida)
+  // funciona normalmente. Segredos via env (doc 05 §7), nunca no repo.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PRICE_STARTER: z.string().optional(),
+  STRIPE_PRICE_PRO: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

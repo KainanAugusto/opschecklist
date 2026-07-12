@@ -1,6 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { type Job } from 'bullmq';
+import { BillingService } from '../billing/billing.service';
 import { ExecutionsService } from '../executions/executions.service';
 import { IssuesService } from '../issues/issues.service';
 import { DigestService } from '../notifications/digest.service';
@@ -28,6 +29,7 @@ export class SchedulerProcessor extends WorkerHost {
     private readonly notifications: NotificationsService,
     private readonly digest: DigestService,
     private readonly reports: ReportsService,
+    private readonly billing: BillingService,
   ) {
     super();
   }
@@ -68,6 +70,11 @@ export class SchedulerProcessor extends WorkerHost {
       case 'report-sweeper': {
         const r = await this.reports.processPendingHistory();
         if (r.generated > 0) this.logger.log(`report-sweeper: ${r.generated} relatórios gerados`);
+        return r;
+      }
+      case 'billing-lifecycle': {
+        const r = await this.billing.runLifecycle();
+        if (r.processed > 0) this.logger.log(`billing-lifecycle: ${r.processed} orgs avaliadas`);
         return r;
       }
       default:

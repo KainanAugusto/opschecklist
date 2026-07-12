@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  GoneException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { RN } from '@opsck/shared';
@@ -23,7 +18,10 @@ export class InvitesService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** RN-A05 — cria convite; devolve o token bruto (irá por e-mail no S7). */
-  async create(orgId: string, dto: InviteDto): Promise<{ id: string; token: string; expiresAt: Date }> {
+  async create(
+    orgId: string,
+    dto: InviteDto,
+  ): Promise<{ id: string; token: string; expiresAt: Date }> {
     const existing = await this.prisma.user.findFirst({
       where: { organizationId: orgId, email: dto.email },
     });
@@ -51,11 +49,15 @@ export class InvitesService {
   }
 
   /** RN-A05 — reenvio: novo token e nova validade. */
-  async resend(orgId: string, inviteId: string): Promise<{ id: string; token: string; expiresAt: Date }> {
+  async resend(
+    orgId: string,
+    inviteId: string,
+  ): Promise<{ id: string; token: string; expiresAt: Date }> {
     const invite = await this.prisma.invite.findFirst({
       where: { id: inviteId, organizationId: orgId },
     });
-    if (!invite) throw new NotFoundException({ type: 'not_found', title: 'Convite não encontrado' });
+    if (!invite)
+      throw new NotFoundException({ type: 'not_found', title: 'Convite não encontrado' });
     if (invite.acceptedAt) {
       throw new ConflictException({ type: 'already_accepted', title: 'Convite já aceito' });
     }
@@ -112,7 +114,14 @@ export class InvitesService {
   list(orgId: string) {
     return this.prisma.invite.findMany({
       where: { organizationId: orgId, acceptedAt: null },
-      select: { id: true, email: true, role: true, unitIds: true, expiresAt: true, createdAt: true },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        unitIds: true,
+        expiresAt: true,
+        createdAt: true,
+      },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -123,7 +132,10 @@ export class InvitesService {
       where: { organizationId: orgId, id: { in: unitIds } },
     });
     if (count !== unitIds.length) {
-      throw new NotFoundException({ type: 'unit_not_found', title: 'Unidade inexistente na organização' });
+      throw new NotFoundException({
+        type: 'unit_not_found',
+        title: 'Unidade inexistente na organização',
+      });
     }
   }
 }

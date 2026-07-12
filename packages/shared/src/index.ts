@@ -12,3 +12,4 @@ export * from './schemas/sync';
 export * from './domain/item-result';
 export * from './domain/conformity';
 export * from './domain/pricing';
+export * from './domain/billing';

@@ -78,9 +78,9 @@ describe('Convites (RN-A05)', () => {
       unitIds: [],
     });
     await invites.accept({ token, name: 'Um', password: 'senha-forte-1' });
-    expect(await httpErrorType(invites.accept({ token, name: 'Dois', password: 'senha-forte-1' }))).toBe(
-      'invalid_invite',
-    );
+    expect(
+      await httpErrorType(invites.accept({ token, name: 'Dois', password: 'senha-forte-1' })),
+    ).toBe('invalid_invite');
   });
 
   it('rejeita convite expirado (RN-A05, 7 dias)', async () => {
@@ -90,31 +90,43 @@ describe('Convites (RN-A05)', () => {
       unitIds: [],
     });
     await prisma.invite.update({ where: { id }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect(await httpErrorType(invites.accept({ token, name: 'Tarde', password: 'senha-forte-1' }))).toBe(
-      'invite_expired',
-    );
+    expect(
+      await httpErrorType(invites.accept({ token, name: 'Tarde', password: 'senha-forte-1' })),
+    ).toBe('invite_expired');
   });
 });
 
 describe('Operador por PIN (RN-A06)', () => {
   it('cria operador e recusa PIN duplicado na mesma unidade', async () => {
-    const op = await users.createPinOperator(org.id, { name: 'Jean', unitId: unit.id, pin: '4821' });
+    const op = await users.createPinOperator(org.id, {
+      name: 'Jean',
+      unitId: unit.id,
+      pin: '4821',
+    });
     expect(op.role).toBe('operator');
     expect(op.email).toBeNull();
     expect(op.pinHash).toBeTruthy();
 
     expect(
-      await httpErrorType(users.createPinOperator(org.id, { name: 'Outro', unitId: unit.id, pin: '4821' })),
+      await httpErrorType(
+        users.createPinOperator(org.id, { name: 'Outro', unitId: unit.id, pin: '4821' }),
+      ),
     ).toBe('pin_taken');
 
     // PIN diferente na mesma unidade é aceito.
-    const op2 = await users.createPinOperator(org.id, { name: 'Ana', unitId: unit.id, pin: '4822' });
+    const op2 = await users.createPinOperator(org.id, {
+      name: 'Ana',
+      unitId: unit.id,
+      pin: '4822',
+    });
     expect(op2.id).not.toBe(op.id);
   });
 });
 
 describe('Proteção do último Admin (RN-A03)', () => {
   it('impede desativar o único Admin ativo', async () => {
-    expect(await httpErrorType(users.update(org.id, admin.id, { status: 'inactive' }))).toBe('last_admin');
+    expect(await httpErrorType(users.update(org.id, admin.id, { status: 'inactive' }))).toBe(
+      'last_admin',
+    );
   });
 });
