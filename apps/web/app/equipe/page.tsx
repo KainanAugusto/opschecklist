@@ -10,6 +10,7 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { SelectField, TextField } from '@/components/form';
 import { KioskManager } from '@/components/kiosk-manager';
+import { NotificationBell } from '@/components/notification-bell';
 
 type Role = 'admin' | 'manager' | 'operator';
 type Status = 'active' | 'inactive' | 'invited';
@@ -110,6 +111,7 @@ export default function EquipePage() {
           <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
+          <NotificationBell token={token} />
           <Link
             href="/fila"
             className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"

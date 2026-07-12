@@ -26,3 +26,42 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+/**
+ * Web Push (E07, RN-H01). O servidor envia `{ title, body, link }`; o SW mostra a
+ * notificação e, no clique, foca/abre o app no link direto ao recurso (S07.2).
+ */
+self.addEventListener('push', (event) => {
+  let data: { title?: string; body?: string; link?: string } = {};
+  try {
+    data = event.data?.json() ?? {};
+  } catch {
+    data = { body: event.data?.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title ?? 'OpsChecklist', {
+      body: data.body ?? '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { link: data.link ?? '/notificacoes' },
+      tag: data.link ?? 'opsck',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const link = (event.notification.data as { link?: string } | undefined)?.link ?? '/notificacoes';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          void client.focus();
+          if ('navigate' in client) void (client as WindowClient).navigate(link);
+          return;
+        }
+      }
+      return self.clients.openWindow(link);
+    }),
+  );
+});

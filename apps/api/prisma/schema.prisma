@@ -169,6 +169,7 @@ model User {
   userUnits               UserUnit[]
   notifications           Notification[]
   notificationPrefs       NotificationPref[]
+  pushSubscriptions       PushSubscription[]
   createdTemplates        Template[]         @relation("TemplateCreator")
   createdTemplateVersions TemplateVersion[]  @relation("TemplateVersionCreator")
   createdKioskDevices     KioskDevice[]      @relation("KioskCreator")
@@ -514,16 +515,18 @@ model IssueEvent {
 }
 
 model Notification {
-  id        String    @id @default(uuid(7))
-  userId    String
-  type      String
-  payload   Json      @default("{}")
-  readAt    DateTime? @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  id          String    @id @default(uuid(7))
+  userId      String
+  type        String
+  payload     Json      @default("{}")
+  readAt      DateTime? @db.Timestamptz(6)
+  deliveredAt DateTime? @db.Timestamptz(6) // push/e-mail já despachados (RN-H01)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
+  @@index([deliveredAt]) // fila de entrega do job de notificações
   @@map("notifications")
 }
 
@@ -537,6 +540,21 @@ model NotificationPref {
 
   @@id([userId, eventType])
   @@map("notification_prefs")
+}
+
+// Inscrição de Web Push (VAPID) de um dispositivo do usuário (RN-H01, opt-in).
+model PushSubscription {
+  id        String   @id @default(uuid(7))
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 model AuditLog {

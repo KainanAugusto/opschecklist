@@ -10,6 +10,7 @@ import { Folha, PillStatus, type PillTone } from '@opsck/ui';
 import { apiFetch } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { runSyncMutation } from '@/lib/sync/mutate';
+import { NotificationBell } from '@/components/notification-bell';
 
 interface ExecutionRow {
   id: string;
@@ -106,12 +107,15 @@ export default function FilaPage() {
           <p className="mt-1 text-sm text-aco">{t('subtitle')}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
-          <Link
-            href="/nao-conformidades"
-            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
-          >
-            {t('issues')}
-          </Link>
+          <div className="flex items-center gap-2">
+            <NotificationBell token={token} />
+            <Link
+              href="/nao-conformidades"
+              className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+            >
+              {t('issues')}
+            </Link>
+          </div>
           {canStartAdhoc ? (
             <>
               <Link
