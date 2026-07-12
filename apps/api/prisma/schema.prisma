@@ -90,6 +90,17 @@ enum IssueStatus {
   cancelled
 }
 
+enum ReportKind {
+  execution
+  history
+}
+
+enum ReportStatus {
+  pending
+  ready
+  failed
+}
+
 // ──────────────────────────────────────────────── Identidade e tenancy (doc 04)
 
 model Organization {
@@ -113,6 +124,7 @@ model Organization {
   issues       Issue[]
   auditLogs    AuditLog[]
   rectifications Rectification[]
+  reports      Report[]
 
   @@map("organizations")
 }
@@ -183,6 +195,7 @@ model User {
   auditLogs               AuditLog[]         @relation("AuditActor")
   syncMutations           SyncMutation[]
   rectifications          Rectification[]    @relation("RectificationAuthor")
+  requestedReports        Report[]           @relation("ReportRequester")
 
   @@unique([organizationId, email]) // e-mail único por organização (RN-A05)
   @@index([organizationId])
@@ -555,6 +568,30 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// Export de PDF de execução/histórico (S06.3). Geração síncrona para exec única
+// e históricos pequenos; assíncrona (job) quando >50 execuções, com link por
+// notificação/e-mail. `contentHash` = SHA-256 do PDF (rodapé + NFR-07).
+model Report {
+  id             String       @id @default(uuid(7))
+  organizationId String
+  requestedBy    String
+  kind           ReportKind
+  status         ReportStatus @default(pending)
+  params         Json         @default("{}") // filtros do histórico (from/to/units/sector)
+  storageKey     String? // chave opaca do PDF no storage (RN-J03)
+  contentHash    String? // SHA-256 do PDF (NFR-07)
+  filename       String?
+  count          Int          @default(0) // nº de execuções no relatório
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  completedAt    DateTime?    @db.Timestamptz(6)
+
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  requestedByUser User         @relation("ReportRequester", fields: [requestedBy], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@map("reports")
 }
 
 model AuditLog {

@@ -48,6 +48,19 @@ export class StorageService {
     };
   }
 
+  /** Grava bytes arbitrários (ex.: PDF de relatório, S06.3) sob uma chave opaca. */
+  async putBytes(prefix: string, ext: string, data: Buffer): Promise<StoredObject> {
+    const key = `${prefix}/${randomUUID()}.${ext}`;
+    const full = this.pathFor(key);
+    await mkdir(dirname(full), { recursive: true });
+    await writeFile(full, data);
+    return {
+      key,
+      contentHash: createHash('sha256').update(data).digest('hex'),
+      bytes: data.byteLength,
+    };
+  }
+
   async get(key: string): Promise<Buffer> {
     return readFile(this.pathFor(key));
   }

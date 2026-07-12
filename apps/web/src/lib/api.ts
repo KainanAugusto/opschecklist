@@ -52,3 +52,25 @@ export async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
+
+/** Baixa um binário autenticado (ex.: PDF de relatório, S06.3) e dispara o save. */
+export async function downloadFile(
+  path: string,
+  token: string | null,
+  filename: string,
+): Promise<void> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: 'include',
+  });
+  if (!res.ok) throw new ApiError(res.status, {});
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

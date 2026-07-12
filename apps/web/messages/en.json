@@ -25,7 +25,9 @@
   "nav": {
     "team": "Team",
     "templates": "Templates",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "dashboard": "Dashboard",
+    "reports": "Reports"
   },
   "team": {
     "title": "Team",
@@ -284,7 +286,11 @@
     "rectifyAdd": "Add rectification",
     "rectifySaving": "Saving…",
     "rectifyError": "Could not save the rectification.",
-    "signatureAlt": "Executor signature"
+    "signatureAlt": "Executor signature",
+    "status_scheduled": "scheduled",
+    "status_available": "available",
+    "status_in_progress": "in progress",
+    "status_overdue": "overdue"
   },
   "kiosk": {
     "title": "Kiosk mode",
@@ -397,5 +403,60 @@
     "prefsHint": "Choose the channels for each event type.",
     "event": "Event",
     "email": "Email"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "The operation from afar: compliance, punctuality and issues by unit.",
+    "loading": "Loading…",
+    "loadError": "Couldn't load the dashboard.",
+    "back": "← Team",
+    "filters": "Filters",
+    "from": "From",
+    "to": "To",
+    "unit": "Unit",
+    "allUnits": "All units",
+    "sector": "Sector",
+    "allSectors": "All sectors",
+    "kpiConformity": "Compliance",
+    "kpiPunctuality": "Punctuality",
+    "kpiOpenIssues": "Open issues",
+    "kpiOverdueIssues": "Overdue issues",
+    "kpiMissed": "Missed executions",
+    "rankingTitle": "Unit ranking",
+    "rankingHint": "Worst compliance first — act where it hurts.",
+    "colUnit": "Unit",
+    "colConformity": "Compliance",
+    "colPunctuality": "Punctuality",
+    "colIssues": "Issues (open / overdue)",
+    "colVolume": "Executions",
+    "empty": "No units in your scope.",
+    "noData": "No data in the period.",
+    "drilldownTitle": "Executions in the period",
+    "exportHistory": "Export history (PDF)",
+    "exporting": "Generating…",
+    "period": "Period",
+    "unitBack": "← Dashboard",
+    "openDrill": "View executions →",
+    "completed": "completed",
+    "late": "late",
+    "missedLabel": "missed",
+    "pending": "pending",
+    "conformityShort": "comp."
+  },
+  "reports": {
+    "title": "Report",
+    "loading": "Loading…",
+    "back": "← Dashboard",
+    "statusPending": "Generating the PDF… this may take a moment.",
+    "statusReady": "Report ready.",
+    "statusFailed": "Generation failed. Try exporting again.",
+    "download": "Download PDF",
+    "hash": "SHA-256 hash (integrity)",
+    "count": "{count} executions",
+    "notFound": "Report not found.",
+    "exportPdf": "Export PDF",
+    "exportError": "Couldn't generate the PDF.",
+    "generatedAsync": "Over 50 executions: the PDF is generated in the background and the link arrives by email and in-app.",
+    "exporting": "Generating…"
   }
 }

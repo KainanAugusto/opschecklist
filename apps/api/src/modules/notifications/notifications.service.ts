@@ -66,7 +66,12 @@ export class NotificationsService {
   // ————————————————————————————— Central (S07.2) —————————————————————————————
 
   /** Cria uma notificação central (a entrega dos canais é feita pelo job). */
-  async create(tx: Tx, userId: string, type: string, payload: Prisma.InputJsonValue): Promise<void> {
+  async create(
+    tx: Tx,
+    userId: string,
+    type: string,
+    payload: Prisma.InputJsonValue,
+  ): Promise<void> {
     await tx.notification.create({ data: { userId, type, payload } });
   }
 
@@ -154,7 +159,9 @@ export class NotificationsService {
    * entregues, respeitando preferências e pulando usuários desativados (RN-H03).
    * Best-effort: marca `deliveredAt` após tentar, para não reenviar em loop.
    */
-  async deliverPending(limit = 200): Promise<{ processed: number; emails: number; pushes: number }> {
+  async deliverPending(
+    limit = 200,
+  ): Promise<{ processed: number; emails: number; pushes: number }> {
     const pending = await this.prisma.notification.findMany({
       where: { deliveredAt: null, user: { status: 'active' } },
       orderBy: { createdAt: 'asc' },
@@ -255,6 +262,10 @@ export class NotificationsService {
     if (type.startsWith('execution.') && typeof p.executionId === 'string') {
       return `/registros/${p.executionId}`;
     }
+    if (type === 'report.ready' && typeof p.reportId === 'string') {
+      return `/relatorios/${p.reportId}`;
+    }
+    if (type === 'digest.daily') return '/painel';
     return null;
   }
 
@@ -265,7 +276,10 @@ export class NotificationsService {
       case 'issue.created':
         return { subject: `Nova não-conformidade: ${title}`, body: `Uma NC foi aberta: ${title}.` };
       case 'issue.assigned':
-        return { subject: `NC atribuída a você: ${title}`, body: `Você é responsável pela NC: ${title}.` };
+        return {
+          subject: `NC atribuída a você: ${title}`,
+          body: `Você é responsável pela NC: ${title}.`,
+        };
       case 'issue.overdue':
         return { subject: `NC vencida: ${title}`, body: `A NC "${title}" passou do prazo.` };
       case 'execution.missed':
@@ -274,8 +288,32 @@ export class NotificationsService {
         return { subject: 'Execução prestes a expirar', body: 'Uma execução vence em breve.' };
       case 'window.open':
         return { subject: 'Novo checklist disponível', body: 'Há um checklist para executar.' };
+      case 'report.ready': {
+        const name = typeof p.filename === 'string' ? p.filename : 'seu relatório';
+        return {
+          subject: 'Seu relatório em PDF está pronto',
+          body: `${name} foi gerado e está disponível para download.`,
+        };
+      }
+      case 'digest.daily': {
+        const unit = typeof p.unitName === 'string' ? ` — ${p.unitName}` : '';
+        return {
+          subject: `Resumo diário${unit}`,
+          body: this.digestBody(p),
+        };
+      }
       default:
         return { subject: 'OpsChecklist', body: 'Você tem uma nova notificação.' };
     }
+  }
+
+  /** Corpo do resumo diário (RN-H02): pendências de ontem + agenda de hoje. */
+  private digestBody(p: Record<string, unknown>): string {
+    const n = (k: string) => (typeof p[k] === 'number' ? (p[k] as number) : 0);
+    const pend = n('missedYesterday') + n('overdueOpen');
+    return (
+      `Pendências de ontem: ${pend} (${n('missedYesterday')} perdidas, ${n('overdueOpen')} atrasadas). ` +
+      `Agenda de hoje: ${n('todayTotal')} execuções previstas.`
+    );
   }
 }

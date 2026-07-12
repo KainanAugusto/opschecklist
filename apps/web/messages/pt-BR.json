@@ -25,7 +25,9 @@
   "nav": {
     "team": "Equipe",
     "templates": "Modelos",
-    "logout": "Sair"
+    "logout": "Sair",
+    "dashboard": "Painel",
+    "reports": "Relatórios"
   },
   "team": {
     "title": "Equipe",
@@ -284,7 +286,11 @@
     "rectifyAdd": "Adicionar retificação",
     "rectifySaving": "Salvando…",
     "rectifyError": "Não foi possível salvar a retificação.",
-    "signatureAlt": "Assinatura do executor"
+    "signatureAlt": "Assinatura do executor",
+    "status_scheduled": "agendada",
+    "status_available": "disponível",
+    "status_in_progress": "em andamento",
+    "status_overdue": "atrasada"
   },
   "kiosk": {
     "title": "Modo quiosque",
@@ -397,5 +403,60 @@
     "prefsHint": "Escolha os canais de cada tipo de evento.",
     "event": "Evento",
     "email": "E-mail"
+  },
+  "dashboard": {
+    "title": "Painel",
+    "subtitle": "A operação de longe: conformidade, pontualidade e não-conformidades por unidade.",
+    "loading": "Carregando…",
+    "loadError": "Não foi possível carregar o painel.",
+    "back": "← Equipe",
+    "filters": "Filtros",
+    "from": "De",
+    "to": "Até",
+    "unit": "Unidade",
+    "allUnits": "Todas as unidades",
+    "sector": "Setor",
+    "allSectors": "Todos os setores",
+    "kpiConformity": "Conformidade",
+    "kpiPunctuality": "Pontualidade",
+    "kpiOpenIssues": "NCs abertas",
+    "kpiOverdueIssues": "NCs vencidas",
+    "kpiMissed": "Execuções perdidas",
+    "rankingTitle": "Ranking de unidades",
+    "rankingHint": "Pior conformidade primeiro — aja onde dói.",
+    "colUnit": "Unidade",
+    "colConformity": "Conformidade",
+    "colPunctuality": "Pontualidade",
+    "colIssues": "NCs (abertas / vencidas)",
+    "colVolume": "Execuções",
+    "empty": "Sem unidades no seu acesso.",
+    "noData": "Sem dados no período.",
+    "drilldownTitle": "Execuções do período",
+    "exportHistory": "Exportar histórico (PDF)",
+    "exporting": "Gerando…",
+    "period": "Período",
+    "unitBack": "← Painel",
+    "openDrill": "Ver execuções →",
+    "completed": "concluídas",
+    "late": "com atraso",
+    "missedLabel": "perdidas",
+    "pending": "pendentes",
+    "conformityShort": "conf."
+  },
+  "reports": {
+    "title": "Relatório",
+    "loading": "Carregando…",
+    "back": "← Painel",
+    "statusPending": "Gerando o PDF… isto pode levar alguns instantes.",
+    "statusReady": "Relatório pronto.",
+    "statusFailed": "A geração falhou. Tente exportar novamente.",
+    "download": "Baixar PDF",
+    "hash": "Hash SHA-256 (integridade)",
+    "count": "{count} execuções",
+    "notFound": "Relatório não encontrado.",
+    "exportPdf": "Exportar PDF",
+    "exportError": "Não foi possível gerar o PDF.",
+    "generatedAsync": "Mais de 50 execuções: o PDF é gerado em segundo plano e o link chega por e-mail e na central.",
+    "exporting": "Gerando…"
   }
 }

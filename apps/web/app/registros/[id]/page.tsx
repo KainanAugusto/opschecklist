@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ItemType } from '@opsck/shared';
 import { Folha, PillStatus, type PillTone } from '@opsck/ui';
-import { ApiError, apiFetch, fileUrl } from '@/lib/api';
+import { ApiError, apiFetch, downloadFile, fileUrl } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 
 interface Answer {
@@ -67,15 +67,27 @@ const dt = (iso: string) =>
     second: '2-digit',
   }).format(new Date(iso));
 
+interface ReportSummary {
+  id: string;
+  status: 'pending' | 'ready' | 'failed';
+  filename: string | null;
+  download: string | null;
+}
+
 export default function RegistroDetailPage() {
   const t = useTranslations('records');
+  const tr = useTranslations('reports');
   const params = useParams<{ id: string }>();
   const id = params.id;
   const { token, ready } = useRequireAuth();
   const qc = useQueryClient();
   const enabled = ready && !!token;
 
-  const meQ = useQuery({ queryKey: ['me'], enabled, queryFn: () => apiFetch<Me>('/auth/me', { token }) });
+  const meQ = useQuery({
+    queryKey: ['me'],
+    enabled,
+    queryFn: () => apiFetch<Me>('/auth/me', { token }),
+  });
   const q = useQuery({
     queryKey: ['record', id],
     enabled,
@@ -84,6 +96,20 @@ export default function RegistroDetailPage() {
 
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const exportPdf = useMutation({
+    mutationFn: () =>
+      apiFetch<ReportSummary>(`/reports/execution/${id}/pdf`, { method: 'POST', token }),
+    onSuccess: async (r) => {
+      setExportError(null);
+      if (r.download) await downloadFile(r.download, token, r.filename ?? 'registro.pdf');
+    },
+    onError: (e) =>
+      setExportError(
+        e instanceof ApiError ? (e.problem.title ?? tr('exportError')) : tr('exportError'),
+      ),
+  });
 
   const rectify = useMutation({
     mutationFn: () =>
@@ -93,7 +119,8 @@ export default function RegistroDetailPage() {
       setError(null);
       void qc.invalidateQueries({ queryKey: ['record', id] });
     },
-    onError: (e) => setError(e instanceof ApiError ? (e.problem.title ?? t('rectifyError')) : t('rectifyError')),
+    onError: (e) =>
+      setError(e instanceof ApiError ? (e.problem.title ?? t('rectifyError')) : t('rectifyError')),
   });
 
   function renderValue(item: DetailItem): string {
@@ -160,7 +187,19 @@ export default function RegistroDetailPage() {
                 />
               ) : null}
             </div>
-            {d.lateSync ? <PillStatus tone="janela">{t('lateSync')}</PillStatus> : null}
+            <div className="flex flex-col items-end gap-2">
+              {d.lateSync ? <PillStatus tone="janela">{t('lateSync')}</PillStatus> : null}
+              {canRectify ? (
+                <button
+                  onClick={() => exportPdf.mutate()}
+                  disabled={exportPdf.isPending}
+                  className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza disabled:opacity-60"
+                >
+                  {exportPdf.isPending ? tr('exporting') : tr('exportPdf')}
+                </button>
+              ) : null}
+              {exportError ? <span className="text-xs text-reprova">{exportError}</span> : null}
+            </div>
           </header>
 
           <ul className="mt-6 space-y-2">
@@ -169,7 +208,9 @@ export default function RegistroDetailPage() {
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-medium text-tinta">
                     {i + 1}. {it.label}
-                    {it.critical ? <span className="ml-2 text-xs uppercase text-reprova">{t('critical')}</span> : null}
+                    {it.critical ? (
+                      <span className="ml-2 text-xs uppercase text-reprova">{t('critical')}</span>
+                    ) : null}
                   </span>
                   {it.answer ? (
                     <PillStatus tone={resultTone[it.answer.result] ?? 'neutro'}>
@@ -185,7 +226,8 @@ export default function RegistroDetailPage() {
                 ) : null}
                 {it.answer ? (
                   <p className="mt-2 font-mono text-[11px] text-aco">
-                    {it.answer.author} · {t('origin_' + it.answer.origin)} · {t('deviceAt')} {dt(it.answer.deviceTime)} · {t('serverAt')} {dt(it.answer.serverTime)}
+                    {it.answer.author} · {t('origin_' + it.answer.origin)} · {t('deviceAt')}{' '}
+                    {dt(it.answer.deviceTime)} · {t('serverAt')} {dt(it.answer.serverTime)}
                   </p>
                 ) : null}
               </Folha>

@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { ExecutionsModule } from '../executions/executions.module';
 import { IssuesModule } from '../issues/issues.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ReportsModule } from '../reports/reports.module';
 import { SchedulesModule } from '../schedules/schedules.module';
 import { SchedulerBootstrap } from './scheduler.bootstrap';
 import { SchedulerProcessor } from './scheduler.processor';
@@ -28,6 +29,7 @@ import { SchedulerProcessor } from './scheduler.processor';
     ExecutionsModule,
     IssuesModule,
     NotificationsModule,
+    ReportsModule,
   ],
   providers: [SchedulerProcessor, SchedulerBootstrap],
 })

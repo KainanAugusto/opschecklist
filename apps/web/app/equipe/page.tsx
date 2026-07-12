@@ -84,7 +84,9 @@ export default function EquipePage() {
       void qc.invalidateQueries({ queryKey: ['invites'] });
     },
     onError: (e) =>
-      setInviteError(e instanceof ApiError ? (e.problem.title ?? t('inviteError')) : t('inviteError')),
+      setInviteError(
+        e instanceof ApiError ? (e.problem.title ?? t('inviteError')) : t('inviteError'),
+      ),
   });
 
   const resend = useMutation({
@@ -112,6 +114,12 @@ export default function EquipePage() {
         </div>
         <div className="flex items-center gap-2">
           <NotificationBell token={token} />
+          <Link
+            href="/painel"
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            Painel
+          </Link>
           <Link
             href="/fila"
             className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
@@ -195,7 +203,9 @@ export default function EquipePage() {
           {inviteLink ? (
             <div className="mt-4 rounded-folha border border-dashed border-aco/40 p-3">
               <p className="text-xs text-aco">{t('inviteLinkLabel')}</p>
-              <code className="mt-1 block break-all font-mono text-xs text-tinta">{inviteLink}</code>
+              <code className="mt-1 block break-all font-mono text-xs text-tinta">
+                {inviteLink}
+              </code>
             </div>
           ) : null}
         </Folha>

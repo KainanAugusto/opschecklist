@@ -35,8 +35,18 @@ export class SchedulerBootstrap implements OnModuleInit {
         { pattern: '* * * * *' }, // a cada minuto — despacha push/e-mail (RN-H01)
         { name: 'notification-delivery', data: {} },
       );
+      await this.queue.upsertJobScheduler(
+        'digest-daily',
+        { pattern: '*/15 * * * *' }, // a cada 15 min — dispara às 07:00 do fuso da unidade (S06.4)
+        { name: 'digest-daily', data: {} },
+      );
+      await this.queue.upsertJobScheduler(
+        'report-sweeper',
+        { pattern: '* * * * *' }, // a cada minuto — gera PDFs de histórico assíncronos (S06.3)
+        { name: 'report-sweeper', data: {} },
+      );
       this.logger.log(
-        'Jobs agendados: materialize (1h), transitions (1min), issue-escalation (1h), notification-delivery (1min)',
+        'Jobs agendados: materialize (1h), transitions (1min), issue-escalation (1h), notification-delivery (1min), digest-daily (15min), report-sweeper (1min)',
       );
     } catch (err) {
       this.logger.warn(`Não foi possível agendar os jobs (Redis?): ${(err as Error).message}`);

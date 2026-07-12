@@ -3,7 +3,9 @@ import { Logger } from '@nestjs/common';
 import { type Job } from 'bullmq';
 import { ExecutionsService } from '../executions/executions.service';
 import { IssuesService } from '../issues/issues.service';
+import { DigestService } from '../notifications/digest.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { ReportsService } from '../reports/reports.service';
 import { SchedulesService } from '../schedules/schedules.service';
 
 /**
@@ -12,6 +14,8 @@ import { SchedulesService } from '../schedules/schedules.service';
  *  - `transitions`  → RN-D05 (abrir/atrasar/perder por tempo)
  *  - `issue-escalation` → RN-G07 (NCs vencidas notificam responsável e Gestor)
  *  - `notification-delivery` → RN-H01 (despacha push/e-mail das pendentes)
+ *  - `digest-daily` → RN-H02/S06.4 (resumo do Gestor às 07:00 do fuso da unidade)
+ *  - `report-sweeper` → S06.3 (gera os PDFs de histórico assíncronos, >50)
  */
 @Processor('scheduler')
 export class SchedulerProcessor extends WorkerHost {
@@ -22,6 +26,8 @@ export class SchedulerProcessor extends WorkerHost {
     private readonly executions: ExecutionsService,
     private readonly issues: IssuesService,
     private readonly notifications: NotificationsService,
+    private readonly digest: DigestService,
+    private readonly reports: ReportsService,
   ) {
     super();
   }
@@ -48,8 +54,20 @@ export class SchedulerProcessor extends WorkerHost {
       case 'notification-delivery': {
         const r = await this.notifications.deliverPending();
         if (r.processed > 0) {
-          this.logger.log(`notification-delivery: ${r.processed} (e-mail ${r.emails}, push ${r.pushes})`);
+          this.logger.log(
+            `notification-delivery: ${r.processed} (e-mail ${r.emails}, push ${r.pushes})`,
+          );
         }
+        return r;
+      }
+      case 'digest-daily': {
+        const r = await this.digest.runDailyDigests();
+        if (r.sent > 0) this.logger.log(`digest-daily: ${r.sent} unidades resumidas`);
+        return r;
+      }
+      case 'report-sweeper': {
+        const r = await this.reports.processPendingHistory();
+        if (r.generated > 0) this.logger.log(`report-sweeper: ${r.generated} relatórios gerados`);
         return r;
       }
       default:
