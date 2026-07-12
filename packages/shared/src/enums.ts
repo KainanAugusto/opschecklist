@@ -83,6 +83,7 @@ export const SyncMutationKind = z.enum([
   'execution.answer',
   'execution.complete',
   'execution.sign',
+  'execution.photo',
 ]);
 export type SyncMutationKind = z.infer<typeof SyncMutationKind>;
 

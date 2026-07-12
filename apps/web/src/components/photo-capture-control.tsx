@@ -1,122 +1,163 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { PhotoConfig } from '@opsck/shared';
+import { fileUrl } from '@/lib/api';
 import { compressImage, imageToBase64 } from '@/lib/image-compression';
-import { getPhotoStore } from '@/lib/photo-store';
+import { getUploadQueue } from '@/lib/photo-store';
 import type { ExecItem } from './execution-item';
+
+export interface ServerPhoto {
+  id: string;
+  key: string;
+  width: number;
+  height: number;
+}
 
 interface PhotoCaptureControlProps {
   item: ExecItem;
-  value: unknown;
+  executionId: string;
+  serverPhotos: ServerPhoto[];
   disabled: boolean;
-  onAnswer: (value: unknown) => void;
+  /** Avisa a tela de execução que há foto nova para sincronizar. */
+  onCaptured: () => void;
+}
+
+interface ShownPhoto {
+  key: string;
+  url: string;
+  pending: boolean; // ainda no aparelho, aguardando upload
 }
 
 const MAX_PHOTOS = 10;
 
 /**
- * Controle de captura de foto integrado com a fila de sync (RN-E09).
- * Armazena fotos no IndexedDB, enfileira para upload.
+ * Captura de foto offline-first (RN-E09). A foto é comprimida no cliente, gravada
+ * no IndexedDB (fila de upload) e sobe por retry exponencial ao reconectar; a
+ * execução conclui sem esperar (doc 05 §4). Exibe as já sincronizadas (do servidor)
+ * e as pendentes (do aparelho) lado a lado, com marcador de pendência.
  */
-export function PhotoCaptureControl({ item, value, disabled, onAnswer }: PhotoCaptureControlProps) {
+export function PhotoCaptureControl({
+  item,
+  executionId,
+  serverPhotos,
+  disabled,
+  onCaptured,
+}: PhotoCaptureControlProps) {
   const t = useTranslations('exec');
   const config = item.config as PhotoConfig;
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [photos, setPhotos] = useState<Array<{ key: string; url: string }>>([]);
+  const [localPhotos, setLocalPhotos] = useState<ShownPhoto[]>([]);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Carrega fotos já capturadas (executionId será preenchido pela tela de execução)
-  // Por enquanto, mantemos um estado local
+  // Carrega as fotos que ainda não foram confirmadas pelo servidor (pendentes ou
+  // recém-enviadas cuja mutação ainda não voltou no refetch), montando um preview
+  // local a partir do base64 guardado no IndexedDB.
+  const refreshLocal = useCallback(async () => {
+    const serverKeys = new Set(serverPhotos.map((p) => p.key));
+    const stored = await getUploadQueue().byItem(executionId, item.id);
+    const shown: ShownPhoto[] = stored
+      .filter((s) => !(s.uploadKey && serverKeys.has(s.uploadKey)))
+      .map((s) => ({
+        key: `local-${s.id}`,
+        url: `data:${s.contentType};base64,${s.base64}`,
+        pending: s.uploadedAt == null,
+      }));
+    setLocalPhotos(shown);
+  }, [executionId, item.id, serverPhotos]);
+
   useEffect(() => {
-    // Fotos serão carregadas dinamicamente quando houver integração
-    // com a tela de execução que tem o executionId
-  }, [item.id]);
+    void refreshLocal();
+  }, [refreshLocal]);
+
+  const totalShown = serverPhotos.length + localPhotos.length;
 
   const handleFileSelect = async (file: File) => {
-    if (photos.length >= MAX_PHOTOS) {
+    if (totalShown >= MAX_PHOTOS) {
       setError(t('maxPhotosReached'));
       return;
     }
-
     setCapturing(true);
     setError(null);
-
     try {
       const compressed = await compressImage(file);
       const base64 = await imageToBase64(compressed);
-
-      // Cria URL local para preview
-      const blob = compressed.blob;
-      const url = URL.createObjectURL(blob);
-      const key = `photo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-      setPhotos((prev) => [...prev, { key, url }]);
-
-      // Notifica a tela de execução que há foto
-      // (será implementado com integração completa do sync)
-      onAnswer(photos.length + 1); // Placeholder: número de fotos
+      await getUploadQueue().add({
+        mutationUuid: crypto.randomUUID(),
+        kind: 'photo',
+        executionId,
+        itemId: item.id,
+        base64,
+        contentType: compressed.contentType,
+        width: compressed.width,
+        height: compressed.height,
+        bytes: compressed.bytes,
+      });
+      await refreshLocal();
+      onCaptured(); // dispara o upload/sync na tela de execução
     } catch (err) {
       setError(err instanceof Error ? err.message : t('photoCaptureFailed'));
     } finally {
       setCapturing(false);
-      // Limpa o input para permitir selecionar o mesmo arquivo novamente
       if (cameraInputRef.current) cameraInputRef.current.value = '';
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
+  const allShown: ShownPhoto[] = [
+    ...serverPhotos.map((p) => ({ key: p.id, url: fileUrl(p.key), pending: false })),
+    ...localPhotos,
+  ];
+
   return (
     <div className="space-y-3">
-      <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={disabled || capturing || photos.length >= MAX_PHOTOS}
-          onClick={() => cameraInputRef.current?.click()}
-          className="flex-1 min-h-[48px] rounded-folha bg-tinta/10 px-3 py-2 text-sm font-semibold text-tinta transition-colors hover:bg-tinta/20 disabled:opacity-60"
-        >
-          📷 {t('takePhoto')}
-        </button>
-        {!config.cameraOnly && (
+      {!disabled && (
+        <div className="flex gap-2">
           <button
             type="button"
-            disabled={disabled || capturing || photos.length >= MAX_PHOTOS}
-            onClick={() => fileInputRef.current?.click()}
+            disabled={capturing || totalShown >= MAX_PHOTOS}
+            onClick={() => cameraInputRef.current?.click()}
             className="flex-1 min-h-[48px] rounded-folha bg-tinta/10 px-3 py-2 text-sm font-semibold text-tinta transition-colors hover:bg-tinta/20 disabled:opacity-60"
           >
-            🖼️ {t('uploadPhoto')}
+            {t('takePhoto')}
           </button>
-        )}
-      </div>
+          {!config.cameraOnly && (
+            <button
+              type="button"
+              disabled={capturing || totalShown >= MAX_PHOTOS}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 min-h-[48px] rounded-folha bg-tinta/10 px-3 py-2 text-sm font-semibold text-tinta transition-colors hover:bg-tinta/20 disabled:opacity-60"
+            >
+              {t('uploadPhoto')}
+            </button>
+          )}
+        </div>
+      )}
 
       {error && <div className="rounded-folha bg-reprova/10 p-2 text-sm text-reprova">{error}</div>}
 
-      {photos.length > 0 && (
+      {allShown.length > 0 && (
         <div className="space-y-1">
           <p className="text-xs text-aco">
-            {photos.length} / {MAX_PHOTOS}
+            {allShown.length} / {MAX_PHOTOS}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            {photos.map((photo) => (
-              <button
-                key={photo.key}
-                type="button"
-                onClick={() => {
-                  // Implementar: abrir visualizador de fotos
-                  // ou permitir deletar
-                }}
-                className="group relative aspect-square"
-              >
+            {allShown.map((photo) => (
+              <div key={photo.key} className="relative aspect-square">
                 <img
                   src={photo.url}
-                  alt="Captura"
-                  className="aspect-square rounded-folha object-cover shadow-folha"
+                  alt={t('photoAlt')}
+                  className="aspect-square h-full w-full rounded-folha object-cover shadow-folha"
                 />
-                <div className="absolute inset-0 rounded-folha bg-tinta/0 transition-colors group-hover:bg-tinta/20" />
-              </button>
+                {photo.pending && (
+                  <span className="absolute bottom-1 left-1 rounded-pill bg-janela/90 px-1.5 py-0.5 text-[10px] font-semibold text-tinta">
+                    ◷ {t('photoPending')}
+                  </span>
+                )}
+              </div>
             ))}
           </div>
         </div>

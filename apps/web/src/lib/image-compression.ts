@@ -71,7 +71,10 @@ export async function imageToBase64(compressed: CompressedImage): Promise<string
     const reader = new FileReader();
     reader.onload = () => {
       const base64 = (reader.result as string).split(',')[1];
-      if (!base64) reject(new Error('Falha ao converter para base64'));
+      if (!base64) {
+        reject(new Error('Falha ao converter para base64'));
+        return;
+      }
       resolve(base64);
     };
     reader.onerror = () => reject(new Error('Falha ao ler blob'));

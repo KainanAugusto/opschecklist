@@ -206,6 +206,8 @@
     "uploadPhoto": "🖼️ Galeria",
     "maxPhotosReached": "Limite de fotos atingido",
     "photoCaptureFailed": "Não foi possível capturar a foto. Tente de novo.",
+    "photoAlt": "Evidência capturada",
+    "photoPending": "no aparelho",
     "compressing": "Comprimindo…",
     "assumeToStart": "Assumir para começar",
     "takenBy": "Em execução com {name}.",

@@ -1,102 +1,115 @@
 /**
- * Armazenamento de fotos offline com retry exponencial (RN-E09).
- * Cada foto é armazenada no IndexedDB com estado de upload.
+ * Fila de binárias pendentes de upload (RN-E09, doc 05 §4) — a metade cliente do
+ * upload offline de evidências. Fotos e assinatura entram aqui como Blob (base64)
+ * e sobem por retry exponencial quando a rede volta; a execução conclui sem
+ * esperar o upload (`uploadedAt` = NULL marca a pendência).
+ *
+ * Sobrevive a fechar o navegador (IndexedDB), igual à fila de mutações (RN-E07).
  */
 
 import Dexie, { type Table } from 'dexie';
 
-export interface StoredPhoto {
+export type BinaryKind = 'photo' | 'signature';
+
+export interface PendingUpload {
   id?: number;
+  /**
+   * UUID da mutação de sync que ANEXA a evidência ao servidor. Estável entre
+   * re-uploads do mesmo blob → idempotência total (o servidor devolve a Photo
+   * original no replay, cenário 5 do doc 05 §6).
+   */
+  mutationUuid: string;
+  kind: BinaryKind;
   executionId: string;
-  itemId: string;
+  itemId?: string; // só para foto (assinatura é da execução inteira)
   base64: string;
   contentType: string;
   width: number;
   height: number;
-  uploadKey?: string; // S3 key após upload bem-sucedido
+  bytes: number;
+  uploadKey?: string; // chave do storage após upload bem-sucedido
   uploadAttempts: number;
-  lastAttemptAt?: Date;
-  uploadedAt?: Date; // NULL = pendente
-  error?: string; // Último erro, se houver
+  lastAttemptAt?: number; // epoch ms — base do backoff
+  uploadedAt?: number; // epoch ms; undefined = pendente
+  error?: string;
 }
 
-export class PhotoStoreDB extends Dexie {
-  photos!: Table<StoredPhoto>;
+export class UploadQueueDB extends Dexie {
+  uploads!: Table<PendingUpload, number>;
 
-  constructor(name = 'opsck-photos') {
+  constructor(name = 'opsck-uploads') {
     super(name);
     this.version(1).stores({
-      photos: '++id, executionId, itemId, uploadedAt',
+      uploads: '++id, executionId, itemId, kind',
     });
   }
 }
 
-export class PhotoStore {
-  private readonly db: PhotoStoreDB;
+export class UploadQueue {
+  private readonly db: UploadQueueDB;
 
-  constructor(db: PhotoStoreDB = new PhotoStoreDB()) {
+  constructor(db: UploadQueueDB = new UploadQueueDB()) {
     this.db = db;
   }
 
-  async addPhoto(photo: Omit<StoredPhoto, 'id' | 'uploadAttempts'>): Promise<number> {
-    return this.db.photos.add({
-      ...photo,
-      uploadAttempts: 0,
-    });
+  async add(upload: Omit<PendingUpload, 'id' | 'uploadAttempts'>): Promise<number> {
+    return this.db.uploads.add({ ...upload, uploadAttempts: 0 });
   }
 
-  async getPhotosByExecution(executionId: string): Promise<StoredPhoto[]> {
-    return this.db.photos.where('executionId').equals(executionId).toArray();
+  async byItem(executionId: string, itemId: string): Promise<PendingUpload[]> {
+    return this.db.uploads
+      .where('executionId')
+      .equals(executionId)
+      .and((u) => u.itemId === itemId)
+      .toArray();
   }
 
-  async getPhotosByItem(executionId: string, itemId: string): Promise<StoredPhoto[]> {
-    return this.db.photos.where('executionId').equals(executionId).and((p) => p.itemId === itemId).toArray();
+  /** Binárias ainda não enviadas (scan pequeno — a fila é de poucos itens). */
+  async pending(): Promise<PendingUpload[]> {
+    return this.db.uploads.filter((u) => u.uploadedAt == null).toArray();
   }
 
-  /** Fotos pendentes de upload. */
-  async getPending(): Promise<StoredPhoto[]> {
-    return this.db.photos.where('uploadedAt').isUndefined().toArray();
-  }
-
-  /** Marca uma foto como tendo uma tentativa de upload. */
   async markAttempt(id: number, error?: string): Promise<void> {
-    await this.db.photos.update(id, {
-      uploadAttempts: (p) => p.uploadAttempts + 1,
-      lastAttemptAt: new Date(),
+    const current = await this.db.uploads.get(id);
+    if (!current) return;
+    await this.db.uploads.update(id, {
+      uploadAttempts: current.uploadAttempts + 1,
+      lastAttemptAt: Date.now(),
       error,
     });
   }
 
-  /** Marca uma foto como upload bem-sucedido. */
   async markUploaded(id: number, uploadKey: string): Promise<void> {
-    await this.db.photos.update(id, {
+    await this.db.uploads.update(id, {
       uploadKey,
-      uploadedAt: new Date(),
+      uploadedAt: Date.now(),
       error: undefined,
     });
   }
 
-  async deletePhoto(id: number): Promise<void> {
-    await this.db.photos.delete(id);
+  async remove(id: number): Promise<void> {
+    await this.db.uploads.delete(id);
   }
 
   async clear(): Promise<void> {
-    await this.db.photos.clear();
+    await this.db.uploads.clear();
   }
 }
 
-const globalPhotoStore = new PhotoStore();
+let singleton: UploadQueue | null = null;
 
-export function getPhotoStore(): PhotoStore {
-  return globalPhotoStore;
+export function getUploadQueue(): UploadQueue {
+  if (typeof window === 'undefined') throw new Error('UploadQueue só existe no cliente');
+  if (!singleton) singleton = new UploadQueue();
+  return singleton;
 }
 
 /**
- * Retry exponencial com jitter para uploads de foto.
- * Segue: base 2^attempt + jitter aleatório.
+ * Backoff exponencial com jitter entre tentativas de upload (doc 05 §4).
+ * base = 2^attempt segundos (teto 32s) + até 1s de jitter.
  */
 export function calculateBackoffMs(attempt: number): number {
-  const base = Math.pow(2, Math.min(attempt, 5)); // cap em 2^5 = 32 segundos
-  const jitter = Math.random() * 1000; // até 1 segundo de jitter
-  return base * 1000 + jitter;
+  const base = Math.pow(2, Math.min(attempt, 5)) * 1000; // teto 32s
+  const jitter = Math.random() * 1000;
+  return base + jitter;
 }

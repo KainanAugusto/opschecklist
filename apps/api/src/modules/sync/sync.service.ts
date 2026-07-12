@@ -5,8 +5,10 @@ import {
   answerPayload,
   claimPayload,
   completePayload,
-  evaluateAnswerResult,
+  NaNotAllowedError,
+  photoPayload,
   releasePayload,
+  resolveAnswerResult,
   signPayload,
   type ItemType,
   type SyncMutation,
@@ -109,6 +111,8 @@ export class SyncService {
         return this.handleComplete(tx, userId, completePayload.parse(m.payload));
       case 'execution.sign':
         return this.handleSign(tx, userId, signPayload.parse(m.payload));
+      case 'execution.photo':
+        return this.handlePhoto(tx, userId, photoPayload.parse(m.payload), m.device_time);
     }
   }
 
@@ -176,7 +180,16 @@ export class SyncService {
     if (!item) return { status: 'rejected', code: 'item_not_found' };
 
     // A hora de servidor é a autoritativa; o result é recalculado no servidor (RN-C04/E06).
-    const result = evaluateAnswerResult(item.type as ItemType, item.config, p.value);
+    // N/A (RN-C07): valor ausente vira `na` só se o item permitir; senão rejeita.
+    let result;
+    try {
+      result = resolveAnswerResult(item.type as ItemType, item.config, p.value);
+    } catch (err) {
+      if (err instanceof NaNotAllowedError) return { status: 'rejected', code: 'na_not_allowed' };
+      throw err; // ZodError (payload inválido) é tratado em applyOne.
+    }
+    // Coluna `value` é JSON NOT NULL: N/A grava JSON `null` explícito (Prisma.JsonNull).
+    const value = p.value == null ? Prisma.JsonNull : (p.value as Prisma.InputJsonValue);
     const answer = await tx.answer.upsert({
       where: {
         executionId_templateItemId: {
@@ -185,7 +198,7 @@ export class SyncService {
         },
       },
       update: {
-        value: p.value as Prisma.InputJsonValue,
+        value,
         result,
         note: p.note ?? null,
         answeredBy: userId,
@@ -195,7 +208,7 @@ export class SyncService {
       create: {
         executionId: p.execution_id,
         templateItemId: p.item_id,
-        value: p.value as Prisma.InputJsonValue,
+        value,
         result,
         note: p.note ?? null,
         answeredBy: userId,
@@ -204,6 +217,68 @@ export class SyncService {
       },
     });
     return { status: 'applied', entity: { answer_id: answer.id, result } };
+  }
+
+  /**
+   * Cenário 5 (doc 05 §6) — a foto sobe ao storage à parte (POST /uploads, retry
+   * exponencial no cliente) e chega aqui só como chave + metadados. A conclusão
+   * não espera o upload (RN-E09): esta mutação anexa a evidência quando a rede volta.
+   *
+   * Cria/garante a Answer do item de foto (result `pass`) e grava a Photo. Como o
+   * lote é idempotente por client_uuid, reenviar o mesmo blob não duplica a Photo.
+   */
+  private async handlePhoto(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    p: {
+      execution_id: string;
+      item_id: string;
+      s3_key: string;
+      content_hash: string;
+      width: number;
+      height: number;
+      bytes: number;
+    },
+    deviceTime: string,
+  ): Promise<Outcome> {
+    const item = await tx.templateItem.findUnique({
+      where: { id: p.item_id },
+      select: { type: true },
+    });
+    if (!item) return { status: 'rejected', code: 'item_not_found' };
+    if (item.type !== 'photo') return { status: 'rejected', code: 'item_not_photo' };
+
+    const answer = await tx.answer.upsert({
+      where: {
+        executionId_templateItemId: {
+          executionId: p.execution_id,
+          templateItemId: p.item_id,
+        },
+      },
+      // A resposta de um item de foto não carrega valor — a evidência vive em `photos`.
+      update: {},
+      create: {
+        executionId: p.execution_id,
+        templateItemId: p.item_id,
+        value: Prisma.JsonNull,
+        result: 'pass',
+        answeredBy: userId,
+        deviceTime: new Date(deviceTime),
+        origin: 'offline',
+      },
+    });
+    const photo = await tx.photo.create({
+      data: {
+        answerId: answer.id,
+        s3Key: p.s3_key,
+        contentHash: p.content_hash,
+        width: p.width,
+        height: p.height,
+        bytes: p.bytes,
+        uploadedAt: new Date(),
+      },
+    });
+    return { status: 'applied', entity: { photo_id: photo.id, answer_id: answer.id } };
   }
 
   private async handleComplete(

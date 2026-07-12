@@ -206,6 +206,8 @@
     "uploadPhoto": "🖼️ Gallery",
     "maxPhotosReached": "Photo limit reached",
     "photoCaptureFailed": "Could not capture photo. Try again.",
+    "photoAlt": "Captured evidence",
+    "photoPending": "on device",
     "compressing": "Compressing…",
     "assumeToStart": "Take it to start",
     "takenBy": "In progress with {name}.",

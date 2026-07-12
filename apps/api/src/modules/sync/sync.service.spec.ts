@@ -22,9 +22,12 @@ const userBId = uuidv7();
 const templateId = uuidv7();
 const versionId = uuidv7();
 const itemId = uuidv7();
+const naItemId = uuidv7(); // item número com allowNa (RN-C07)
+const photoItemId = uuidv7(); // item de foto (RN-E09)
 const execAId = uuidv7();
 const execBId = uuidv7();
 const execCId = uuidv7(); // execução atrasada (overdue) para a fila S04.1
+const execDId = uuidv7(); // execução para N/A + foto
 
 const now = Date.now();
 const past = new Date(now - 60 * 60 * 1000);
@@ -56,16 +59,36 @@ beforeAll(async () => {
       createdBy: userAId,
     },
   });
-  await prisma.templateItem.create({
-    data: {
-      id: itemId,
-      templateVersionId: versionId,
-      position: 0,
-      type: 'yes_no',
-      label: 'Bancadas higienizadas',
-      critical: true,
-      config: { failOn: 'no' },
-    },
+  await prisma.templateItem.createMany({
+    data: [
+      {
+        id: itemId,
+        templateVersionId: versionId,
+        position: 0,
+        type: 'yes_no',
+        label: 'Bancadas higienizadas',
+        critical: true,
+        config: { failOn: 'no' },
+      },
+      {
+        id: naItemId,
+        templateVersionId: versionId,
+        position: 1,
+        type: 'number',
+        label: 'Temperatura do freezer',
+        critical: false,
+        config: { min: -18, max: -14, allowNa: true },
+      },
+      {
+        id: photoItemId,
+        templateVersionId: versionId,
+        position: 2,
+        type: 'photo',
+        label: 'Foto da bancada',
+        critical: false,
+        config: {},
+      },
+    ],
   });
   await prisma.template.update({
     where: { id: templateId },
@@ -101,12 +124,30 @@ beforeAll(async () => {
       clientUuid: uuidv7(),
     },
   });
+  // execD: em andamento com userA, para exercitar N/A e foto.
+  await prisma.execution.create({
+    data: {
+      id: execDId,
+      organizationId: orgId,
+      unitId,
+      templateVersionId: versionId,
+      status: 'in_progress',
+      assignedUserId: userAId,
+      scheduledDate: new Date(),
+      windowOpensAt: past,
+      windowClosesAt: future,
+      expiresAt: future2,
+      clientUuid: uuidv7(),
+    },
+  });
 });
 
 afterAll(async () => {
-  await prisma.answer.deleteMany({ where: { executionId: { in: [execAId, execBId, execCId] } } });
+  const execIds = [execAId, execBId, execCId, execDId];
+  await prisma.photo.deleteMany({ where: { answer: { executionId: { in: execIds } } } });
+  await prisma.answer.deleteMany({ where: { executionId: { in: execIds } } });
   await prisma.syncMutation.deleteMany({ where: { userId: { in: [userAId, userBId] } } });
-  await prisma.execution.deleteMany({ where: { id: { in: [execAId, execBId, execCId] } } });
+  await prisma.execution.deleteMany({ where: { id: { in: execIds } } });
   await prisma.template.update({ where: { id: templateId }, data: { currentVersionId: null } });
   await prisma.templateItem.deleteMany({ where: { templateVersionId: versionId } });
   await prisma.templateVersion.deleteMany({ where: { id: versionId } });
@@ -222,5 +263,116 @@ describe('Fila (S04.1) — assumir execução atrasada dentro da tolerância', (
     const exec = await prisma.execution.findUniqueOrThrow({ where: { id: execCId } });
     expect(exec.status).toBe('in_progress');
     expect(exec.assignedUserId).toBe(userAId);
+  });
+});
+
+describe('N/A no servidor (RN-C07)', () => {
+  const iso = new Date().toISOString();
+
+  it('valor nulo em item com allowNa grava result "na" (não reprova)', async () => {
+    const uuid = uuidv7();
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuid,
+        kind: 'execution.answer',
+        payload: { execution_id: execDId, item_id: naItemId, value: null },
+        device_time: iso,
+      },
+    ]);
+    expect(byUuid(r, uuid).status).toBe('applied');
+
+    const answer = await prisma.answer.findUniqueOrThrow({
+      where: { executionId_templateItemId: { executionId: execDId, templateItemId: naItemId } },
+    });
+    expect(answer.result).toBe('na');
+    expect(answer.value).toBeNull();
+  });
+
+  it('valor concreto no mesmo item recalcula conformidade (RN-C04)', async () => {
+    const uuid = uuidv7();
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuid,
+        kind: 'execution.answer',
+        payload: { execution_id: execDId, item_id: naItemId, value: -25 }, // fora da faixa
+        device_time: iso,
+      },
+    ]);
+    expect(byUuid(r, uuid).status).toBe('applied');
+    const answer = await prisma.answer.findUniqueOrThrow({
+      where: { executionId_templateItemId: { executionId: execDId, templateItemId: naItemId } },
+    });
+    expect(answer.result).toBe('fail');
+  });
+
+  it('valor nulo em item SEM allowNa é rejeitado com na_not_allowed', async () => {
+    const uuid = uuidv7();
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuid,
+        kind: 'execution.answer',
+        payload: { execution_id: execDId, item_id: itemId, value: null }, // yes_no sem allowNa
+        device_time: iso,
+      },
+    ]);
+    const res = byUuid(r, uuid);
+    expect(res.status).toBe('rejected');
+    expect(res.code).toBe('na_not_allowed');
+  });
+});
+
+describe('Cenário 5 — foto anexada por mutação idempotente (RN-E09, doc 05 §6)', () => {
+  const iso = new Date().toISOString();
+  const photoUuid = uuidv7();
+  const photo = {
+    execution_id: execDId,
+    item_id: photoItemId,
+    s3_key: `${orgId}/photos/abc.jpg`,
+    content_hash: 'a'.repeat(64),
+    width: 1280,
+    height: 960,
+    bytes: 240_000,
+  };
+
+  it('primeira aplicação cria Answer do item de foto + 1 Photo', async () => {
+    const r = await service.applyBatch(userAId, [
+      { client_uuid: photoUuid, kind: 'execution.photo', payload: photo, device_time: iso },
+    ]);
+    expect(byUuid(r, photoUuid).status).toBe('applied');
+
+    const answer = await prisma.answer.findUniqueOrThrow({
+      where: { executionId_templateItemId: { executionId: execDId, templateItemId: photoItemId } },
+      include: { photos: true },
+    });
+    expect(answer.result).toBe('pass');
+    expect(answer.photos).toHaveLength(1);
+    expect(answer.photos[0]?.uploadedAt).not.toBeNull();
+  });
+
+  it('replay do mesmo blob não duplica a Photo (cenário 5)', async () => {
+    const r = await service.applyBatch(userAId, [
+      { client_uuid: photoUuid, kind: 'execution.photo', payload: photo, device_time: iso },
+    ]);
+    expect(byUuid(r, photoUuid).status).toBe('replayed');
+
+    const count = await prisma.photo.count({
+      where: { answer: { executionId: execDId, templateItemId: photoItemId } },
+    });
+    expect(count).toBe(1);
+  });
+
+  it('foto em item que não é de foto é rejeitada', async () => {
+    const uuid = uuidv7();
+    const r = await service.applyBatch(userAId, [
+      {
+        client_uuid: uuid,
+        kind: 'execution.photo',
+        payload: { ...photo, item_id: itemId },
+        device_time: iso,
+      },
+    ]);
+    const res = byUuid(r, uuid);
+    expect(res.status).toBe('rejected');
+    expect(res.code).toBe('item_not_photo');
   });
 });

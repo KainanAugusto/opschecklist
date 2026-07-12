@@ -40,3 +40,38 @@ export function evaluateAnswerResult(
       return 'pass';
   }
 }
+
+/** Lançado quando um item recebe N/A sem ter `allowNa` habilitado (RN-C07). */
+export class NaNotAllowedError extends Error {
+  constructor() {
+    super('N/A não permitido para este item');
+    this.name = 'NaNotAllowedError';
+  }
+}
+
+/** Tipos em que N/A ("não se aplica") faz sentido — resposta objetiva de conformidade. */
+const NA_COMPATIBLE: readonly ItemType[] = ['yes_no', 'choice', 'number'];
+
+/**
+ * Resolve o resultado de uma resposta considerando N/A (RN-C07) antes de avaliar
+ * conformidade (RN-C04). É a autoridade usada no servidor; o cliente aplica a
+ * mesma regra na UI otimista.
+ *
+ * - Valor ausente (null/undefined) em item N/A-compatível: vira `na` se
+ *   `config.allowNa`, senão lança `NaNotAllowedError` (o servidor rejeita).
+ * - `text`/`photo` não têm N/A: valor vazio é normal (a foto vive em `photos`).
+ * - Valor concreto: delega para `evaluateAnswerResult`.
+ */
+export function resolveAnswerResult(
+  type: ItemType,
+  config: unknown,
+  value: unknown,
+): AnswerResult {
+  const isEmpty = value === null || value === undefined;
+  if (isEmpty && NA_COMPATIBLE.includes(type)) {
+    const allowNa = z.object({ allowNa: z.boolean() }).partial().safeParse(config);
+    if (allowNa.success && allowNa.data.allowNa === true) return 'na';
+    throw new NaNotAllowedError();
+  }
+  return evaluateAnswerResult(type, config, value);
+}

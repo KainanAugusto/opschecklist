@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PillStatus } from '@opsck/ui';
 import type { ItemType } from '@opsck/shared';
-import { PhotoCaptureControl } from './photo-capture-control';
+import { PhotoCaptureControl, type ServerPhoto } from './photo-capture-control';
 
 export type AnswerValue = boolean | string[] | number | string | null;
 
@@ -33,13 +33,27 @@ interface Props {
   disabled: boolean;
   onAnswer: (value: AnswerValue) => void;
   onNote: (note: string) => void;
+  // Só usados por itens de foto (RN-E09): a captura vive fora do value da resposta.
+  executionId?: string;
+  serverPhotos?: ServerPhoto[];
+  onPhotoCaptured?: () => void;
 }
 
 // Alvo de toque nunca abaixo de 48px (doc 07 §4 — "luvas finas, sem gestos de precisão").
 const BTN = 'min-h-[48px] rounded-folha px-4 text-base font-semibold transition-colors';
 
 /** Um item = um bloco, resposta em botões gigantes (doc 07 §4). */
-export function ExecutionItem({ index, item, state, disabled, onAnswer, onNote }: Props) {
+export function ExecutionItem({
+  index,
+  item,
+  state,
+  disabled,
+  onAnswer,
+  onNote,
+  executionId,
+  serverPhotos,
+  onPhotoCaptured,
+}: Props) {
   const t = useTranslations('exec');
   const [showNote, setShowNote] = useState(!!state?.note);
   const requireNote = item.config.requireNote === true;
@@ -67,7 +81,15 @@ export function ExecutionItem({ index, item, state, disabled, onAnswer, onNote }
         </span>
       </div>
 
-      <AnswerControl item={item} value={value} disabled={disabled} onAnswer={onAnswer} />
+      <AnswerControl
+        item={item}
+        value={value}
+        disabled={disabled}
+        onAnswer={onAnswer}
+        executionId={executionId}
+        serverPhotos={serverPhotos}
+        onPhotoCaptured={onPhotoCaptured}
+      />
 
       {requireNote || showNote ? (
         <textarea
@@ -98,12 +120,22 @@ interface AnswerControlProps {
   value: AnswerValue;
   disabled: boolean;
   onAnswer: (value: AnswerValue) => void;
+  executionId?: string;
+  serverPhotos?: ServerPhoto[];
+  onPhotoCaptured?: () => void;
 }
 
-function AnswerControl({ item, value, disabled, onAnswer }: AnswerControlProps) {
+function AnswerControl({
+  item,
+  value,
+  disabled,
+  onAnswer,
+  executionId,
+  serverPhotos,
+  onPhotoCaptured,
+}: AnswerControlProps) {
   const t = useTranslations('exec');
   const allowNa = (item.config?.allowNa as boolean) ?? false;
-  const requireNote = (item.config?.requireNote as boolean) ?? false;
 
   // N/A é compatível com tipos específicos
   const naCompatible = ['yes_no', 'choice', 'number'].includes(item.type);
@@ -271,7 +303,14 @@ function AnswerControl({ item, value, disabled, onAnswer }: AnswerControlProps) 
       );
 
     case 'photo':
-      return <PhotoCaptureControl item={item} value={value} disabled={disabled} onAnswer={onAnswer} />;
-
+      return (
+        <PhotoCaptureControl
+          item={item}
+          executionId={executionId ?? ''}
+          serverPhotos={serverPhotos ?? []}
+          disabled={disabled}
+          onCaptured={onPhotoCaptured ?? (() => {})}
+        />
+      );
   }
 }

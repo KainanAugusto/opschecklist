@@ -128,6 +128,11 @@ export class ExecutionsController {
                 serverTime: a.serverTime.toISOString(),
                 origin: a.origin,
                 author: a.answeredByUser.name,
+                // Evidências (RN-E09): só as já sincronizadas ao storage. O front
+                // monta a URL /v1/files/<key>; as pendentes ficam no device.
+                photos: a.photos
+                  .filter((ph) => ph.uploadedAt != null)
+                  .map((ph) => ({ id: ph.id, key: ph.s3Key, width: ph.width, height: ph.height })),
               }
             : null,
         };

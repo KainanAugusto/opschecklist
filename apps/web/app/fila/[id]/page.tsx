@@ -10,13 +10,17 @@ import { Carimbo, Folha, PillStatus } from '@opsck/ui';
 import { apiFetch } from '@/lib/api';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { getQueue, makeSend, pendingCount } from '@/lib/sync/client';
+import { getUploadQueue } from '@/lib/photo-store';
+import { flushUploads } from '@/lib/uploader';
 import { ExecutionItem, type AnswerState, type AnswerValue, type ExecItem } from '@/components/execution-item';
+import type { ServerPhoto } from '@/components/photo-capture-control';
 import { SignaturePad, type SignaturePadHandle } from '@/components/signature-pad';
 
 interface DetailAnswer {
   value: unknown;
   result: 'pass' | 'fail' | 'na';
   note: string | null;
+  photos: ServerPhoto[];
 }
 interface DetailItem {
   id: string;
@@ -93,6 +97,13 @@ export default function ExecutionPage() {
   const [pending, setPending] = useState(0);
   const [syncing, setSyncing] = useState(false);
 
+  // Pendências = mutações na fila + binárias (fotos/assinatura) ainda não enviadas.
+  async function refreshPending() {
+    const mutations = await pendingCount();
+    const uploads = (await getUploadQueue().pending()).length;
+    setPending(mutations + uploads);
+  }
+
   // Enfileira uma mutação (offline-first): grava no IndexedDB e tenta sincronizar.
   async function enqueue(kind: SyncMutationKind, payload: Record<string, unknown>) {
     await getQueue().enqueue({
@@ -101,22 +112,25 @@ export default function ExecutionPage() {
       payload,
       device_time: new Date().toISOString(),
     });
-    setPending(await pendingCount());
+    await refreshPending();
   }
 
-  // Envia o lote pendente e concilia (refetch traz os resultados do servidor).
+  // Envia binárias + lote de mutações e concilia (refetch traz o estado do servidor).
   async function doSync() {
     if (!token) return;
     setSyncing(true);
     try {
+      // 1) Sobe fotos/assinatura pendentes e enfileira as mutações que as anexam.
+      const { uploaded } = await flushUploads(token);
+      // 2) Despacha o lote de mutações (respostas, conclusão, foto, assinatura).
       const { accepted } = await getQueue().flush(makeSend(token));
       setOffline(false);
-      if (accepted > 0) await detailQ.refetch();
+      if (accepted > 0 || uploaded > 0) await detailQ.refetch();
     } catch {
-      setOffline(true); // sem rede / servidor fora: mutações ficam salvas p/ retry
+      setOffline(true); // sem rede / servidor fora: tudo fica salvo p/ retry
     } finally {
       setSyncing(false);
-      setPending(await pendingCount());
+      await refreshPending();
     }
   }
   const doSyncRef = useRef(doSync);
@@ -217,28 +231,29 @@ export default function ExecutionPage() {
     setClaiming(false);
   }
 
-  // RN-E04: conclusão exige assinatura do executor (traço no canvas). Online, a
-  // assinatura sobe para o storage e a chave real vai no complete; offline, cai
-  // no marcador (o traço não sobe agora) e conclui ao reconectar. A conclusão
-  // entra na MESMA fila das respostas: a ordem (seq) garante respostas antes.
+  // RN-E04: conclusão exige assinatura do executor (traço no canvas). O traço vai
+  // para a fila de binárias (igual às fotos) e sobe por retry — online ou offline.
+  // A conclusão entra com um marcador e a mutação execution.sign troca pela chave
+  // real quando a assinatura sobe. A ordem (seq) garante respostas antes da conclusão.
   async function complete(sigBase64: string | null) {
     setCompleting(true);
     setCompleteError(false);
-    let signatureKey = `sig:${meId ?? 'op'}:${Date.now()}`;
+    const signatureKey = `sig:${meId ?? 'op'}:${Date.now()}`;
     if (sigBase64) {
-      try {
-        const up = await apiFetch<{ key: string }>('/uploads', {
-          method: 'POST',
-          token,
-          body: { kind: 'signature', contentType: 'image/png', data: sigBase64 },
-        });
-        signatureKey = up.key;
-      } catch {
-        // offline: assinatura desenhada não sobe agora; conclui com marcador.
-      }
+      await getUploadQueue().add({
+        mutationUuid: crypto.randomUUID(),
+        kind: 'signature',
+        executionId: id,
+        base64: sigBase64,
+        contentType: 'image/png',
+        width: 0,
+        height: 0,
+        bytes: Math.floor((sigBase64.length * 3) / 4),
+      });
     }
     await enqueue('execution.complete', { execution_id: id, signature_key: signatureKey });
     try {
+      await flushUploads(token); // sobe a assinatura e enfileira execution.sign
       const { rejected } = await getQueue().flush(makeSend(token));
       setOffline(false);
       if (rejected > 0) setCompleteError(true);
@@ -248,7 +263,7 @@ export default function ExecutionPage() {
     } finally {
       setCompleting(false);
       setSigning(false);
-      setPending(await pendingCount());
+      await refreshPending();
     }
   }
 
@@ -348,6 +363,12 @@ export default function ExecutionPage() {
                     disabled={readOnly}
                     onAnswer={(v) => onAnswer(it, v)}
                     onNote={(n) => onNote(it, n)}
+                    executionId={id}
+                    serverPhotos={it.answer?.photos ?? []}
+                    onPhotoCaptured={() => {
+                      void refreshPending();
+                      void doSyncRef.current();
+                    }}
                   />
                 ))}
               </ul>
@@ -419,6 +440,8 @@ export default function ExecutionPage() {
                   disabled
                   onAnswer={() => {}}
                   onNote={() => {}}
+                  executionId={id}
+                  serverPhotos={it.answer?.photos ?? []}
                 />
               ))}
             </ul>

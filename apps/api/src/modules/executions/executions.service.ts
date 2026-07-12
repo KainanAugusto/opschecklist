@@ -114,6 +114,10 @@ export class ExecutionsService {
             serverTime: true,
             origin: true,
             answeredByUser: { select: { name: true } },
+            photos: {
+              orderBy: { createdAt: 'asc' },
+              select: { id: true, s3Key: true, width: true, height: true, uploadedAt: true },
+            },
           },
         },
         rectifications: {

@@ -30,6 +30,22 @@ export const signPayload = z.object({
   signature_key: z.string().min(1),
 });
 
+/**
+ * Registro de uma foto já enviada ao storage (RN-E09). A binária NUNCA viaja no
+ * lote de sync — sobe por POST /uploads (retry exponencial no cliente) e só a
+ * chave opaca + metadados entram aqui. Idempotente por client_uuid: o mesmo blob
+ * reenviado devolve a Photo original (cenário 5, doc 05 §6).
+ */
+export const photoPayload = z.object({
+  execution_id: z.string().uuid(),
+  item_id: z.string().uuid(),
+  s3_key: z.string().min(1),
+  content_hash: z.string().min(1),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  bytes: z.number().int().positive(),
+});
+
 export const syncMutation = z.object({
   client_uuid: z.string().uuid(), // chave de idempotência (doc 05 §6)
   kind: SyncMutationKind,
@@ -68,5 +84,7 @@ export function payloadSchemaForKind(kind: z.infer<typeof SyncMutationKind>) {
       return completePayload;
     case 'execution.sign':
       return signPayload;
+    case 'execution.photo':
+      return photoPayload;
   }
 }
