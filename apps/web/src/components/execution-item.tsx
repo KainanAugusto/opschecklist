@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PillStatus } from '@opsck/ui';
 import type { ItemType } from '@opsck/shared';
+import { PhotoCaptureControl } from './photo-capture-control';
 
 export type AnswerValue = boolean | string[] | number | string | null;
 
@@ -52,7 +53,9 @@ export function ExecutionItem({ index, item, state, disabled, onAnswer, onNote }
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {item.critical ? <PillStatus tone="reprova">{t('critical')}</PillStatus> : null}
-          {state?.result === 'fail' ? (
+          {state?.result === 'na' ? (
+            <PillStatus tone="neutro">— {t('notApplicable')}</PillStatus>
+          ) : state?.result === 'fail' ? (
             <PillStatus tone="reprova">✕ {t('failed')}</PillStatus>
           ) : state?.saving ? (
             <PillStatus tone="neutro">◷ {t('saving')}</PillStatus>
@@ -90,23 +93,27 @@ export function ExecutionItem({ index, item, state, disabled, onAnswer, onNote }
   );
 }
 
-function AnswerControl({
-  item,
-  value,
-  disabled,
-  onAnswer,
-}: {
+interface AnswerControlProps {
   item: ExecItem;
   value: AnswerValue;
   disabled: boolean;
   onAnswer: (value: AnswerValue) => void;
-}) {
+}
+
+function AnswerControl({ item, value, disabled, onAnswer }: AnswerControlProps) {
   const t = useTranslations('exec');
+  const allowNa = (item.config?.allowNa as boolean) ?? false;
+  const requireNote = (item.config?.requireNote as boolean) ?? false;
+
+  // N/A é compatível com tipos específicos
+  const naCompatible = ['yes_no', 'choice', 'number'].includes(item.type);
+  const showNaButton = allowNa && naCompatible;
 
   switch (item.type) {
-    case 'yes_no':
+    case 'yes_no': {
+      const cols = showNaButton ? 'grid-cols-3' : 'grid-cols-2';
       return (
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`grid ${cols} gap-3`}>
           <button
             type="button"
             disabled={disabled}
@@ -133,8 +140,24 @@ function AnswerControl({
           >
             {t('no')}
           </button>
+          {showNaButton && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onAnswer(null)}
+              aria-pressed={value === null}
+              className={`${BTN} ${
+                value === null
+                  ? 'bg-aco text-loza'
+                  : 'bg-aco/10 text-aco hover:bg-aco/20'
+              } disabled:opacity-60 text-xs`}
+            >
+              {t('notApplicable')}
+            </button>
+          )}
         </div>
       );
+    }
 
     case 'choice': {
       const options = Array.isArray(item.config.options)
@@ -174,6 +197,27 @@ function AnswerControl({
               </button>
             );
           })}
+          {showNaButton && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onAnswer(null)}
+              aria-pressed={value === null}
+              className={`${BTN} flex w-full items-center gap-3 text-left text-xs ${
+                value === null
+                  ? 'bg-aco text-loza'
+                  : 'border border-aco/30 text-aco hover:bg-aco/10'
+              } disabled:opacity-60`}
+            >
+              <span
+                aria-hidden
+                className={`inline-block h-4 w-4 shrink-0 rounded-full border ${
+                  value === null ? 'border-loza bg-loza' : 'border-aco/50'
+                }`}
+              />
+              {t('notApplicable')}
+            </button>
+          )}
         </div>
       );
     }
@@ -181,19 +225,36 @@ function AnswerControl({
     case 'number': {
       const unit = typeof item.config.unit === 'string' ? item.config.unit : '';
       return (
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            inputMode="decimal"
-            disabled={disabled}
-            defaultValue={typeof value === 'number' ? value : ''}
-            onBlur={(e) => {
-              const raw = e.target.value.trim();
-              if (raw !== '') onAnswer(Number(raw));
-            }}
-            className="min-h-[48px] w-full rounded-folha border border-aco/30 bg-loza px-4 text-lg text-tinta disabled:opacity-60"
-          />
-          {unit ? <span className="text-sm text-aco">{unit}</span> : null}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              inputMode="decimal"
+              disabled={disabled}
+              defaultValue={typeof value === 'number' ? value : ''}
+              onBlur={(e) => {
+                const raw = e.target.value.trim();
+                if (raw !== '') onAnswer(Number(raw));
+              }}
+              className="min-h-[48px] w-full rounded-folha border border-aco/30 bg-loza px-4 text-lg text-tinta disabled:opacity-60"
+            />
+            {unit ? <span className="text-sm text-aco">{unit}</span> : null}
+          </div>
+          {showNaButton && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onAnswer(null)}
+              aria-pressed={value === null}
+              className={`${BTN} w-full text-xs ${
+                value === null
+                  ? 'bg-aco text-loza'
+                  : 'bg-aco/10 text-aco hover:bg-aco/20'
+              } disabled:opacity-60`}
+            >
+              {t('notApplicable')}
+            </button>
+          )}
         </div>
       );
     }
@@ -210,12 +271,7 @@ function AnswerControl({
       );
 
     case 'photo':
-      // Câmera + upload com retry pertencem ao S04.2 (offline). Aqui o item fica
-      // visível e explicado, sem bloquear a conclusão do checklist.
-      return (
-        <div className="rounded-folha border border-dashed border-aco/40 bg-tinta/5 p-4 text-center text-sm text-aco">
-          📷 {t('photoSoon')}
-        </div>
-      );
+      return <PhotoCaptureControl item={item} value={value} disabled={disabled} onAnswer={onAnswer} />;
+
   }
 }

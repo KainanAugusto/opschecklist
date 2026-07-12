@@ -6,6 +6,7 @@ import { choiceConfig, numberConfig, yesNoConfig } from '../schemas/item';
  * Avalia se uma resposta aprova ou reprova (RN-C04). Função pura — mesma lógica
  * no cliente (UI otimista) e no servidor (autoridade). `text` e `photo` não
  * reprovam por si e ficam fora do denominador de conformidade por TIPO (RN-E10).
+ * N/A só é permitido se config.allowNa = true (RN-C07).
  */
 export function evaluateAnswerResult(
   type: ItemType,
@@ -15,6 +16,9 @@ export function evaluateAnswerResult(
   switch (type) {
     case 'yes_no': {
       const c = yesNoConfig.parse(config);
+      // N/A is handled by the client/UI layer — if value is null and allowNa=true,
+      // the client should send result='na' explicitly, not call this function.
+      // Here we only evaluate concrete yes/no answers.
       const answeredYes = z.boolean().parse(value);
       const failed = c.failOn === 'yes' ? answeredYes : !answeredYes;
       return failed ? 'fail' : 'pass';

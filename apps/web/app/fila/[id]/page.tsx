@@ -51,11 +51,11 @@ const DONE = new Set(['completed', 'completed_late']);
 function isAnswered(type: ItemType, value: AnswerValue): boolean {
   switch (type) {
     case 'yes_no':
-      return typeof value === 'boolean';
+      return typeof value === 'boolean' || value === null; // null = N/A
     case 'choice':
-      return Array.isArray(value) && value.length > 0;
+      return Array.isArray(value) && value.length > 0 || value === null;
     case 'number':
-      return typeof value === 'number' && !Number.isNaN(value);
+      return (typeof value === 'number' && !Number.isNaN(value)) || value === null;
     case 'text':
       return typeof value === 'string' && value.trim() !== '';
     case 'photo':
