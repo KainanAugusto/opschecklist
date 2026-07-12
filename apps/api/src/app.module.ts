@@ -15,6 +15,7 @@ import { IssuesModule } from './modules/issues/issues.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PublicLibraryModule } from './modules/public-library/public-library.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -42,6 +43,7 @@ import { FilesModule } from './modules/files/files.module';
     NotificationsModule,
     BillingModule,
     MetricsModule,
+    OnboardingModule,
     ReportsModule,
     PublicLibraryModule,
     AuditModule,

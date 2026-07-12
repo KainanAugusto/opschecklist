@@ -10,6 +10,7 @@ import { ApiError, apiFetch, downloadFile } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { SelectField, TextField } from '@/components/form';
 import { NotificationBell } from '@/components/notification-bell';
+import { OnboardingCard } from '@/components/onboarding-card';
 
 interface UnitMetrics {
   unitId: string;
@@ -172,6 +173,11 @@ export default function PainelPage() {
           </button>
         </div>
       </header>
+
+      {/* Checklist de onboarding (S01.2): visível até concluir/dispensar. */}
+      <div className="mt-6">
+        <OnboardingCard token={token} />
+      </div>
 
       {/* Filtros: período / unidade / setor (S06.1). */}
       <Folha className="mt-6 p-4">
