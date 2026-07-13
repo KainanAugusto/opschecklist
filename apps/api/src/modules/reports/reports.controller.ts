@@ -76,7 +76,7 @@ export class ReportsController {
     if (!file) {
       throw new NotFoundException({ type: 'report_not_ready', title: 'Relatório indisponível' });
     }
-    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Type', file.contentType);
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
     if (file.contentHash) res.setHeader('X-Content-Sha256', file.contentHash);
     res.send(file.buffer);

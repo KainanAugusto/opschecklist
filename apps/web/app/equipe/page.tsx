@@ -49,6 +49,12 @@ export default function EquipePage() {
   }, [ready, token, router]);
 
   const enabled = ready && !!token;
+  const meQ = useQuery({
+    queryKey: ['me'],
+    enabled,
+    queryFn: () => apiFetch<{ role: Role }>('/auth/me', { token }),
+  });
+  const isAdmin = meQ.data?.role === 'admin';
   const usersQ = useQuery({
     queryKey: ['users'],
     enabled,
@@ -87,6 +93,11 @@ export default function EquipePage() {
       setInviteError(
         e instanceof ApiError ? (e.problem.title ?? t('inviteError')) : t('inviteError'),
       ),
+  });
+
+  const pseudonymize = useMutation({
+    mutationFn: (id: string) => apiFetch(`/users/${id}/pseudonymize`, { method: 'POST', token }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['users'] }),
   });
 
   const resend = useMutation({
@@ -138,6 +149,12 @@ export default function EquipePage() {
           >
             Plano
           </Link>
+          <Link
+            href="/conta"
+            className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
+          >
+            {t('account')}
+          </Link>
           <button
             onClick={logout}
             className="rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
@@ -159,6 +176,7 @@ export default function EquipePage() {
                 <th className="px-5 py-3">{t('colName')}</th>
                 <th className="px-5 py-3">{t('colContact')}</th>
                 <th className="px-5 py-3">{t('colRole')}</th>
+                {isAdmin ? <th className="px-5 py-3">{t('colActions')}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -169,6 +187,24 @@ export default function EquipePage() {
                   <td className="px-5 py-3">
                     <PillStatus tone={roleTone[u.role]}>{roleLabel(u.role)}</PillStatus>
                   </td>
+                  {isAdmin ? (
+                    <td className="px-5 py-3">
+                      {/* Pseudonimização de ex-funcionário (RN-J04): só não-admins e não já pseudonimizados. */}
+                      {u.role !== 'admin' && !u.name.startsWith('Operador removido') ? (
+                        <button
+                          onClick={() => {
+                            if (window.confirm(t('pseudonymizeConfirm'))) pseudonymize.mutate(u.id);
+                          }}
+                          disabled={pseudonymize.isPending}
+                          className="rounded-folha border border-aco/30 px-2 py-1 text-xs text-tinta hover:bg-azulejo disabled:opacity-50"
+                        >
+                          {t('pseudonymize')}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-aco">—</span>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

@@ -12,10 +12,10 @@ import { TokensService } from '../auth/tokens.service';
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 /**
  * Rotas que DEVEM funcionar mesmo em modo leitura/arquivada: pagar para sair da
- * degradação (billing), autenticar (auth) e receber webhooks. Exportar dados
- * (RN-J02) também é permitido.
+ * degradação (billing), autenticar (auth), receber webhooks e os direitos do
+ * titular dos dados — export, exclusão de conta e pseudonimização (RN-J02/J04).
  */
-const ALLOW = [/\/billing\//, /\/auth\//, /\/webhooks\//, /\/account\/export/];
+const ALLOW = [/\/billing\//, /\/auth\//, /\/webhooks\//, /\/account/, /\/pseudonymize/];
 
 /**
  * Enforcement global do modo leitura (RN-I03/I06): quando a conta não está

@@ -28,7 +28,8 @@
     "logout": "Sign out",
     "dashboard": "Dashboard",
     "reports": "Reports",
-    "plan": "Plan"
+    "plan": "Plan",
+    "account": "Account"
   },
   "team": {
     "title": "Team",
@@ -55,7 +56,12 @@
     "inviteLinkLabel": "Invite link (email delivery lands in S7 — use this link for now):",
     "pendingTitle": "Pending invites",
     "resend": "Resend",
-    "pendingEmpty": "No pending invites."
+    "pendingEmpty": "No pending invites.",
+    "pseudonymize": "Pseudonymize",
+    "pseudonymizeConfirm": "Pseudonymize this user? Personal data (name, email, signatures) will be removed and history preserved. This cannot be undone.",
+    "pseudonymized": "User pseudonymized.",
+    "colActions": "Actions",
+    "account": "Account"
   },
   "templates": {
     "title": "Templates",
@@ -596,5 +602,25 @@
     "whatIncludes": "What this checklist includes",
     "segmentLabel": "Segment",
     "relatedTitle": "Other templates"
+  },
+  "account": {
+    "title": "Account & data",
+    "subtitle": "Your data rights (GDPR/LGPD).",
+    "back": "← Team",
+    "loading": "Loading…",
+    "onlyAdmin": "Only the Admin manages the account.",
+    "exportTitle": "Export my data",
+    "exportHint": "Download everything (JSON + PDFs + photos) as a ZIP. Generation is async — the link arrives in your notifications.",
+    "exportBtn": "Request export",
+    "exporting": "Requesting…",
+    "exportRequested": "Export requested. The link arrives when it is ready.",
+    "dangerTitle": "Danger zone",
+    "deleteTitle": "Delete account",
+    "deleteHint": "Your account is archived and data is preserved for 12 months before purge (RN-J02). To confirm, type your organization identifier:",
+    "deleteConfirmLabel": "Organization identifier",
+    "deleteBtn": "Delete my account",
+    "deleting": "Deleting…",
+    "deleted": "Account archived. You will be signed out.",
+    "actionError": "Couldn’t complete the action."
   }
 }

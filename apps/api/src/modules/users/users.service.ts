@@ -7,11 +7,15 @@ import {
 import { hash, verify } from '@node-rs/argon2';
 import type { User } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import type { PinOperatorDto, UpdateUserDto } from './dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   /** Equipe da organização com os vínculos de unidade (RN-A04). */
   list(orgId: string) {
@@ -97,6 +101,74 @@ export class UsersService {
           await tx.userUnit.create({ data: { userId, unitId } });
         }
       }
+      return user;
+    });
+  }
+
+  /**
+   * RN-J04 — direito de eliminação de ex-funcionário: pseudonimiza os dados
+   * pessoais (nome→"Operador removido #N", e-mail e credenciais removidos,
+   * assinaturas desvinculadas) preservando a integridade do histórico — as
+   * execuções continuam, sem identificar o titular. Nunca deixa a org sem Admin
+   * ativo (RN-A03).
+   */
+  async pseudonymize(orgId: string, actorId: string, userId: string): Promise<User> {
+    const target = await this.prisma.user.findFirst({
+      where: { id: userId, organizationId: orgId },
+    });
+    if (!target)
+      throw new NotFoundException({ type: 'not_found', title: 'Usuário não encontrado' });
+    if (target.pseudonymizedAt) {
+      throw new ConflictException({
+        type: 'already_pseudonymized',
+        title: 'Usuário já pseudonimizado',
+      });
+    }
+    if (target.role === 'admin') {
+      const activeAdmins = await this.prisma.user.count({
+        where: { organizationId: orgId, role: 'admin', status: 'active' },
+      });
+      if (activeAdmins <= 1) {
+        throw new ForbiddenException({
+          type: 'last_admin',
+          title: 'A organização precisa de ao menos um Admin ativo',
+        });
+      }
+    }
+
+    const priorCount = await this.prisma.user.count({
+      where: { organizationId: orgId, pseudonymizedAt: { not: null } },
+    });
+    const alias = `Operador removido #${priorCount + 1}`;
+
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: {
+          name: alias,
+          email: null,
+          passwordHash: null,
+          pinHash: null,
+          status: 'inactive',
+          pseudonymizedAt: new Date(),
+        },
+      });
+      // Desvincula as assinaturas (dado biométrico) das execuções do titular.
+      await tx.execution.updateMany({
+        where: { organizationId: orgId, completedBy: userId, signatureS3Key: { not: null } },
+        data: { signatureS3Key: null },
+      });
+      await this.audit.record(
+        {
+          orgId,
+          actorId,
+          action: 'user.pseudonymized',
+          entityType: 'user',
+          entityId: userId,
+          diff: { alias },
+        },
+        tx,
+      );
       return user;
     });
   }

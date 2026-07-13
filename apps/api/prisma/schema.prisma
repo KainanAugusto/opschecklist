@@ -101,6 +101,7 @@ enum IssueStatus {
 enum ReportKind {
   execution
   history
+  account_export // ZIP completo de dados da conta (RN-J02, S10.1)
 }
 
 enum ReportStatus {

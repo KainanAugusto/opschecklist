@@ -228,12 +228,14 @@ export class ReportsService {
     return report ? this.toSummary(report) : null;
   }
 
-  /** Bytes do PDF para download (escopo por organização). */
+  /** Bytes do artefato para download (PDF ou ZIP), escopo por organização. */
   async download(orgId: string, id: string) {
     const report = await this.prisma.report.findFirst({ where: { id, organizationId: orgId } });
     if (!report || report.status !== 'ready' || !report.storageKey) return null;
     const buffer = await this.storage.get(report.storageKey);
-    return { buffer, filename: report.filename ?? `${id}.pdf`, contentHash: report.contentHash };
+    const filename = report.filename ?? `${id}.pdf`;
+    const contentType = filename.endsWith('.zip') ? 'application/zip' : 'application/pdf';
+    return { buffer, filename, contentHash: report.contentHash, contentType };
   }
 
   // ————————————————————————————————— helpers —————————————————————————————————

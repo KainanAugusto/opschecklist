@@ -50,8 +50,13 @@ export class SchedulerBootstrap implements OnModuleInit {
         { pattern: '17 3 * * *' }, // diário 03:17 — trial→free, dunning→leitura→arquivada (S08.2)
         { name: 'billing-lifecycle', data: {} },
       );
+      await this.queue.upsertJobScheduler(
+        'account-export-sweeper',
+        { pattern: '* * * * *' }, // a cada minuto — gera os ZIPs de export de conta (S10.1)
+        { name: 'account-export-sweeper', data: {} },
+      );
       this.logger.log(
-        'Jobs agendados: materialize (1h), transitions (1min), issue-escalation (1h), notification-delivery (1min), digest-daily (15min), report-sweeper (1min), billing-lifecycle (diário)',
+        'Jobs agendados: materialize (1h), transitions (1min), issue-escalation (1h), notification-delivery (1min), digest-daily (15min), report-sweeper (1min), billing-lifecycle (diário), account-export-sweeper (1min)',
       );
     } catch (err) {
       this.logger.warn(`Não foi possível agendar os jobs (Redis?): ${(err as Error).message}`);

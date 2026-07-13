@@ -3,11 +3,13 @@ import { PrismaClient, type Organization, type Unit, type User } from '@prisma/c
 import { v7 as uuidv7 } from 'uuid';
 import { InvitesService } from './invites.service';
 import { UsersService } from './users.service';
+import { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 
 const prisma = new PrismaClient();
+const audit = new AuditService(prisma as unknown as PrismaService);
 const invites = new InvitesService(prisma as unknown as PrismaService);
-const users = new UsersService(prisma as unknown as PrismaService);
+const users = new UsersService(prisma as unknown as PrismaService, audit);
 
 let org: Organization;
 let admin: User;
@@ -45,6 +47,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.userUnit.deleteMany({ where: { unit: { organizationId: org.id } } });
   await prisma.invite.deleteMany({ where: { organizationId: org.id } });
+  await prisma.auditLog.deleteMany({ where: { organizationId: org.id } });
   await prisma.unit.deleteMany({ where: { organizationId: org.id } });
   await prisma.user.deleteMany({ where: { organizationId: org.id } });
   await prisma.organization.deleteMany({ where: { id: org.id } });
@@ -128,5 +131,40 @@ describe('Proteção do último Admin (RN-A03)', () => {
     expect(await httpErrorType(users.update(org.id, admin.id, { status: 'inactive' }))).toBe(
       'last_admin',
     );
+  });
+});
+
+describe('Pseudonimização de ex-funcionário (RN-J04)', () => {
+  it('anonimiza nome/e-mail/credenciais, mantém histórico e audita; protege o último Admin', async () => {
+    const op = await prisma.user.create({
+      data: {
+        organizationId: org.id,
+        name: 'João Operador',
+        email: `joao+${Date.now()}@teste.com`,
+        passwordHash: 'x',
+        role: 'operator',
+        status: 'active',
+      },
+    });
+
+    const result = await users.pseudonymize(org.id, admin.id, op.id);
+    expect(result.name).toMatch(/^Operador removido #\d+$/);
+    expect(result.email).toBeNull();
+    expect(result.passwordHash).toBeNull();
+    expect(result.status).toBe('inactive');
+    expect(result.pseudonymizedAt).not.toBeNull();
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { organizationId: org.id, action: 'user.pseudonymized', entityId: op.id },
+    });
+    expect(audit).not.toBeNull();
+
+    // Reprocessar o mesmo usuário → conflito (já pseudonimizado).
+    expect(await httpErrorType(users.pseudonymize(org.id, admin.id, op.id))).toBe(
+      'already_pseudonymized',
+    );
+
+    // O único Admin ativo não pode ser pseudonimizado (RN-A03).
+    expect(await httpErrorType(users.pseudonymize(org.id, admin.id, admin.id))).toBe('last_admin');
   });
 });

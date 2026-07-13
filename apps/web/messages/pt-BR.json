@@ -28,7 +28,8 @@
     "logout": "Sair",
     "dashboard": "Painel",
     "reports": "Relatórios",
-    "plan": "Plano"
+    "plan": "Plano",
+    "account": "Conta"
   },
   "team": {
     "title": "Equipe",
@@ -55,7 +56,12 @@
     "inviteLinkLabel": "Link do convite (envio por e-mail chega no S7 — use este link por enquanto):",
     "pendingTitle": "Convites pendentes",
     "resend": "Reenviar",
-    "pendingEmpty": "Nenhum convite pendente."
+    "pendingEmpty": "Nenhum convite pendente.",
+    "pseudonymize": "Pseudonimizar",
+    "pseudonymizeConfirm": "Pseudonimizar este usuário? Os dados pessoais (nome, e-mail, assinaturas) serão removidos e o histórico preservado. Não dá para desfazer.",
+    "pseudonymized": "Usuário pseudonimizado.",
+    "colActions": "Ações",
+    "account": "Conta"
   },
   "templates": {
     "title": "Modelos",
@@ -596,5 +602,25 @@
     "whatIncludes": "O que este checklist inclui",
     "segmentLabel": "Segmento",
     "relatedTitle": "Outros modelos"
+  },
+  "account": {
+    "title": "Conta e dados",
+    "subtitle": "Seus direitos sobre os dados (LGPD).",
+    "back": "← Equipe",
+    "loading": "Carregando…",
+    "onlyAdmin": "Só o Admin gerencia a conta.",
+    "exportTitle": "Exportar meus dados",
+    "exportHint": "Baixe tudo (JSON + PDFs + fotos) em um ZIP. A geração é assíncrona — o link chega na central de notificações.",
+    "exportBtn": "Solicitar export",
+    "exporting": "Solicitando…",
+    "exportRequested": "Export solicitado. O link chega quando ficar pronto.",
+    "dangerTitle": "Zona de risco",
+    "deleteTitle": "Excluir conta",
+    "deleteHint": "Sua conta é arquivada e os dados ficam preservados por 12 meses antes do expurgo (RN-J02). Para confirmar, digite o identificador da organização:",
+    "deleteConfirmLabel": "Identificador da organização",
+    "deleteBtn": "Excluir minha conta",
+    "deleting": "Excluindo…",
+    "deleted": "Conta arquivada. Você será desconectado.",
+    "actionError": "Não foi possível concluir a ação."
   }
 }

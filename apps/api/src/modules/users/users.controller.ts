@@ -56,4 +56,12 @@ export class UsersController {
     const user = await this.users.update(auth.orgId, id, dto);
     return { user: toPublicUser(user) };
   }
+
+  /** POST /v1/users/:id/pseudonymize — eliminação de ex-funcionário (RN-J04). */
+  @Roles('admin')
+  @Post(':id/pseudonymize')
+  async pseudonymize(@CurrentUser() auth: AuthContext, @Param('id') id: string) {
+    const user = await this.users.pseudonymize(auth.orgId, auth.userId, id);
+    return { user: toPublicUser(user) };
+  }
 }

@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AccountModule } from '../account/account.module';
 import { BillingModule } from '../billing/billing.module';
 import { ExecutionsModule } from '../executions/executions.module';
 import { IssuesModule } from '../issues/issues.module';
@@ -32,6 +33,7 @@ import { SchedulerProcessor } from './scheduler.processor';
     NotificationsModule,
     ReportsModule,
     BillingModule,
+    AccountModule,
   ],
   providers: [SchedulerProcessor, SchedulerBootstrap],
 })
