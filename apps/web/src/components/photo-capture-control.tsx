@@ -153,7 +153,7 @@ export function PhotoCaptureControl({
                   className="aspect-square h-full w-full rounded-folha object-cover shadow-folha"
                 />
                 {photo.pending && (
-                  <span className="absolute bottom-1 left-1 rounded-pill bg-janela/90 px-1.5 py-0.5 text-[10px] font-semibold text-tinta">
+                  <span className="absolute bottom-1 left-1 rounded-pill bg-janela-forte/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#182830]">
                     ◷ {t('photoPending')}
                   </span>
                 )}

@@ -19,10 +19,11 @@ Risco estético assumido: tratar o produto com a linguagem gráfica de **sinaliz
 | `azulejo` | `#F3F6F5` | Superfície base (branco-azulejo frio — deliberadamente **não** é creme quente) |
 | `loza` | `#FFFFFF` | Cartões/"folhas" sobre o azulejo |
 | `tinta` | `#182830` | Texto primário, chrome (grafite-ardósia de carimbo) |
-| `aco` | `#7E939C` | Texto secundário, bordas, ícones inativos |
-| `conforme` | `#177245` | **Marca = a cor de "feito"**. Pass, CTAs primários, brand |
-| `reprova` | `#C0392B` | Falha, NC crítica |
-| `janela` | `#DB9A22` | Atenção: janela fechando, atraso, pendência |
+| `aco` | `#5A6E79` | Texto secundário, bordas, ícones inativos (aço legível: AA em texto) |
+| `conforme` | `#146B3E` | **Marca = a cor de "feito"**. Pass, CTAs primários, brand |
+| `reprova` | `#B23122` | Falha, NC crítica |
+| `janela` | `#8F6200` | Atenção como **texto/ícone/borda** (âmbar-ocre legível: AA) |
+| `janela-forte` | `#E0A020` | Atenção como **fita/fill sólido** (faixa de turno) — sempre com tinta escura fixa |
 | `turno-escuro` | `#0F1B21` | Superfície do dark mode (cozinha às 5h — dark mode é requisito de operação, não estética) |
 
 Tese de cor: **a marca é o verde de conformidade**. O produto inteiro existe para levar o dia ao verde; o verde só aparece quando algo está certo ou leva a certo — nunca como decoração de fundo. Gráficos e dashboards usam apenas estes semânticos + neutros (nada de paleta arco-íris).
@@ -102,7 +103,7 @@ Hero é **o próprio gerador funcionando**: um checklist editável em tela (não
 
 ## 7. Acessibilidade e qualidade de base
 
-- WCAG 2.1 AA nas telas de execução (NFR-09); contraste dos semânticos verificado sobre `azulejo` e `turno-escuro` (o `conforme` #177245 dá 4,9:1 sobre branco; nunca usar verde como única codificação — sempre ícone+texto).
+- WCAG 2.1 AA nas telas de execução (NFR-09); todo token de **texto** atinge ≥ 4,5:1 sobre `loza`/`azulejo` e sobre `turno-escuro` (ex.: `conforme` #146B3E ≈ 6,6:1 e `janela` #8F6200 ≈ 5,4:1 sobre branco). A cor semântica **nunca** é a única codificação — sempre ícone+texto. Âmbar não pode ser fita vívida e texto legível ao mesmo tempo: `janela` (ocre) é para texto/ícone/borda; `janela-forte` (âmbar) só para fita/fill sólido, sempre com tinta escura fixa (`#182830`) nos dois temas.
 - Foco visível (anel 2px `tinta`/`loza` conforme o modo); navegação por teclado no admin; `prefers-reduced-motion` remove a estampada do carimbo (aparece estático).
 - Dark mode (`turno-escuro`) com os mesmos tokens semânticos reequilibrados; ativado por sistema e por toggle (cozinha escura de madrugada, salão claro à tarde).
 - Orçamento de performance: JS inicial da rota de execução < 200KB gzip; fontes com `font-display: swap` e subset latino.

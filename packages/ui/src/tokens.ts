@@ -6,10 +6,11 @@ export const colors = {
   azulejo: '#F3F6F5', // superfície base (branco-azulejo frio)
   loza: '#FFFFFF', // cartões/"folhas"
   tinta: '#182830', // texto primário, chrome
-  aco: '#7E939C', // texto secundário, bordas, ícones inativos
-  conforme: '#177245', // marca = a cor de "feito"; pass, CTA primário
-  reprova: '#C0392B', // falha, NC crítica
-  janela: '#DB9A22', // atenção: janela fechando, atraso, pendência
+  aco: '#5A6E79', // texto secundário, bordas, ícones inativos (aço legível: AA)
+  conforme: '#146B3E', // marca = a cor de "feito"; pass, CTA primário
+  reprova: '#B23122', // falha, NC crítica
+  janela: '#8F6200', // atenção como TEXTO/ícone/borda: âmbar-ocre legível (AA)
+  'janela-forte': '#E0A020', // atenção como FITA/fill sólido (faixa de turno) — usar com tinta escura fixa
   'turno-escuro': '#0F1B21', // superfície do dark mode
 } as const;
 

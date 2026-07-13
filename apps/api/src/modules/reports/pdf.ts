@@ -17,12 +17,13 @@ import {
  * dados, independente de metadados do PDF.
  */
 
-// Paleta do design system (doc 07 §2) em rgb 0..1.
-const GREEN = rgb(0.09, 0.447, 0.271); // #177245 conforme
+// Paleta do design system (doc 07 §2) em rgb 0..1 — valores "tema claro"
+// (o PDF é papel branco): todos legíveis como texto sobre branco (WCAG AA).
+const GREEN = rgb(0.078, 0.42, 0.243); // #146B3E conforme
 const INK = rgb(0.094, 0.157, 0.188); // #182830 tinta
-const STEEL = rgb(0.494, 0.576, 0.612); // #7E939C aço
-const RED = rgb(0.753, 0.224, 0.169); // #C0392B reprova
-const AMBER = rgb(0.859, 0.604, 0.133); // #DB9A22 janela
+const STEEL = rgb(0.353, 0.431, 0.475); // #5A6E79 aço
+const RED = rgb(0.698, 0.192, 0.133); // #B23122 reprova
+const AMBER = rgb(0.561, 0.384, 0.0); // #8F6200 janela (âmbar-ocre legível)
 
 const PAGE = { w: 595.28, h: 841.89 }; // A4 em pt
 const MARGIN = 48;

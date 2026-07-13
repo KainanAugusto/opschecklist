@@ -7,10 +7,11 @@
   --color-azulejo: #f3f6f5;
   --color-loza: #ffffff;
   --color-tinta: #182830;
-  --color-aco: #7e939c;
-  --color-conforme: #177245;
-  --color-reprova: #c0392b;
-  --color-janela: #db9a22;
+  --color-aco: #5a6e79;
+  --color-conforme: #146b3e;
+  --color-reprova: #b23122;
+  --color-janela: #8f6200; /* atenção como texto/ícone/borda (AA) */
+  --color-janela-forte: #e0a020; /* atenção como fita/fill sólido */
   --color-focus: #182830;
 }
 
@@ -19,10 +20,11 @@
   --color-azulejo: #0f1b21; /* turno-escuro vira a superfície base */
   --color-loza: #16252c; /* "folhas" no escuro */
   --color-tinta: #e7eef0; /* texto claro */
-  --color-aco: #7e939c;
-  --color-conforme: #2e9e5b; /* verde reequilibrado p/ contraste no escuro */
-  --color-reprova: #e15d4e;
+  --color-aco: #8b9ea8; /* aço reequilibrado p/ AA no escuro */
+  --color-conforme: #33a862; /* verde reequilibrado p/ contraste no escuro */
+  --color-reprova: #e86a5b;
   --color-janela: #e7b24c;
+  --color-janela-forte: #e7b24c; /* fita âmbar (sempre com tinta escura fixa) */
   --color-focus: #f3f6f5;
 }
 
@@ -31,10 +33,11 @@
     --color-azulejo: #0f1b21;
     --color-loza: #16252c;
     --color-tinta: #e7eef0;
-    --color-aco: #7e939c;
-    --color-conforme: #2e9e5b;
-    --color-reprova: #e15d4e;
+    --color-aco: #8b9ea8;
+    --color-conforme: #33a862;
+    --color-reprova: #e86a5b;
     --color-janela: #e7b24c;
+    --color-janela-forte: #e7b24c;
     --color-focus: #f3f6f5;
   }
 }

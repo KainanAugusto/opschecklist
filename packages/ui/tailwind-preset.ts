@@ -19,6 +19,7 @@ const preset = {
         conforme: 'var(--color-conforme)',
         reprova: 'var(--color-reprova)',
         janela: 'var(--color-janela)',
+        'janela-forte': 'var(--color-janela-forte)',
       },
       fontFamily: {
         display: [...fontFamily.display],
