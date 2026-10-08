@@ -16,7 +16,7 @@
     "@opsck/ui": "workspace:*",
     "@tanstack/react-query": "^5.62.11",
     "dexie": "^4.0.11",
-    "next": "^15.1.4",
+    "next": "^15.5.27",
     "next-intl": "^3.26.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
