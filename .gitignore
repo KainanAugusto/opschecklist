@@ -42,3 +42,5 @@ pnpm-debug.log*
 # Storage de objetos (driver de disco local em dev)
 .storage/
 apps/api/.storage/
+
+.demo-export/

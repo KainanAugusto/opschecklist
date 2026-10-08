@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Carimbo, Folha, PillStatus } from '@opsck/ui';
 
@@ -28,6 +29,7 @@ export default async function Home() {
             {t('secondary')}
           </a>
         </div>
+        <Link href="/demo" className="mt-5 inline-flex min-h-12 items-center font-medium text-conforme underline underline-offset-4">{t('demo')}</Link>
       </section>
 
       {/* A "folha viva": um cartão de turno com o carimbo — a prova (doc 07 §3/§4). */}

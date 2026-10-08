@@ -2,7 +2,7 @@
 
 **Checklists operacionais digitais para negócios com procedimentos repetitivos** — restaurantes, hotéis, clínicas, oficinas e fábricas. Substitui o checklist de papel por execução rastreável: quem fez, quando, com foto, e o que falhou.
 
-> Status: **Fase de documentação** — nenhuma linha de código escrita ainda.
+> Status: **Implementação em andamento** — API, interface do operador, sincronização offline e testes implementados. A demonstração pública usa dados locais e não representa uma implantação SaaS em produção.
 > Decisão de produto tomada em 2026-07-10 após análise comparativa de 10 candidatos (ver doc 00).
 
 ## A tese em uma frase
@@ -34,3 +34,11 @@ Todo turno de todo restaurante/hotel/fábrica do mundo executa checklists em pap
 ## Stack (resumo)
 
 Next.js 15 (App Router, **PWA — alvo Web + Android; iOS fora de escopo no MVP**) · NestJS · PostgreSQL + Prisma · Redis + BullMQ · S3 (fotos) · Stripe · Web Push (VAPID) · Turborepo/pnpm. **Zero APIs pagas de terceiros** além de infra e Stripe.
+
+## Demonstração pública
+
+A rota `/demo` permite responder um checklist, concluir com assinatura, recarregar a página, sincronizar e reenviar a confirmação sem duplicar seus IDs. Usa a mesma `SyncQueue` do operador e IndexedDB em um banco separado (`opsck-public-demo-v1`). O servidor é simulado localmente: nenhuma autenticação, API privada, banco de produção ou serviço pago participa.
+
+O controle de conexão é demonstrativo. Na exportação estática do portfólio, `NEXT_PUBLIC_OPS_DEMO=true` habilita um service worker restrito a `/portfolio/opschecklist/`; o script de exportação precacheia o shell e os assets dessa demonstração. O reset afeta apenas seu banco demonstrativo.
+
+Exportar apenas as páginas públicas e seus assets: `node scripts/export-demo.mjs /caminho/para/opschecklist`. O script usa uma cópia temporária, mantém a API e o banco de produção fora do export e não altera o app autenticado.
