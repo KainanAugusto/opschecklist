@@ -37,8 +37,14 @@ Next.js 15 (App Router, **PWA — alvo Web + Android; iOS fora de escopo no MVP*
 
 ## Demonstração pública
 
-A rota `/demo` permite responder um checklist, concluir com assinatura, recarregar a página, sincronizar e reenviar a confirmação sem duplicar seus IDs. Usa a mesma `SyncQueue` do operador e IndexedDB em um banco separado (`opsck-public-demo-v1`). O servidor é simulado localmente: nenhuma autenticação, API privada, banco de produção ou serviço pago participa.
+A rota `/demo` permite responder um checklist, concluir com assinatura, recarregar a página, sincronizar e reenviar a confirmação sem duplicar seus IDs. Usa a mesma `SyncQueue` do operador e IndexedDB em um banco separado (`opsck-public-live-v2`). Uma API pública isolada confirma e persiste as respostas em SQLite, com sessões individuais e reenvio idempotente. A assinatura permanece no aparelho.
 
 O controle de conexão é demonstrativo. Na exportação estática do portfólio, `NEXT_PUBLIC_OPS_DEMO=true` habilita um service worker restrito a `/portfolio/opschecklist/`; o script de exportação precacheia o shell e os assets dessa demonstração. O reset afeta apenas seu banco demonstrativo.
 
 Exportar apenas as páginas públicas e seus assets: `node scripts/export-demo.mjs /caminho/para/opschecklist`. O script usa uma cópia temporária, mantém a API e o banco de produção fora do export e não altera o app autenticado.
+
+
+### Demonstração pública online
+
+A demonstração usa persistência e confirmação reais com isolamento por sessão e
+reenvio idempotente. Veja [operação e regras](docs/14-public-live-demo.md).

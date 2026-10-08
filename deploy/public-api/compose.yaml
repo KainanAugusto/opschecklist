@@ -1,0 +1,22 @@
+name: opschecklist-public
+services:
+  api:
+    image: ${OPS_API_IMAGE}
+    container_name: opschecklist-api
+    restart: unless-stopped
+    environment:
+      APP_ORIGIN: https://kainan.site
+      DATABASE_PATH: /data/opschecklist.sqlite
+      NODE_OPTIONS: --max-old-space-size=48
+    ports: ["127.0.0.1:3011:3011"]
+    volumes: ["./data:/data"]
+    read_only: true
+    tmpfs: ["/tmp:size=8m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 80m
+    cpus: 0.25
+    pids_limit: 40
+    logging:
+      driver: json-file
+      options: {max-size: 3m, max-file: "2"}

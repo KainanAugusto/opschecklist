@@ -9,6 +9,7 @@ export * from './schemas/item';
 export * from './schemas/recurrence';
 export * from './schemas/assignee';
 export * from './schemas/sync';
+export * from './schemas/public-run';
 export * from './domain/item-result';
 export * from './domain/conformity';
 export * from './domain/pricing';
