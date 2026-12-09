@@ -1,5 +1,10 @@
 # OpsChecklist
 
+> **In English** — OpsChecklist turns paper operational checklists (restaurants, hotels, clinics, workshops) into traceable execution: who did what, when, with photo evidence, and what failed. It is an offline-first PWA: answers are queued in IndexedDB and synced idempotently, so retries never create duplicates.
+>
+> **Stack:** Next.js (PWA) · NestJS · PostgreSQL + Prisma · Redis + BullMQ · S3 · Stripe · Web Push · Turborepo/pnpm. Product, business-rule and architecture docs (in Portuguese) live in [`docs/`](docs/). Live demo: https://kainan.site/portfolio/opschecklist/
+
+
 **Checklists operacionais digitais para negócios com procedimentos repetitivos** — restaurantes, hotéis, clínicas, oficinas e fábricas. Substitui o checklist de papel por execução rastreável: quem fez, quando, com foto, e o que falhou.
 
 > Status: **Implementação em andamento** — API, interface do operador, sincronização offline e testes implementados. A demonstração pública usa dados locais e não representa uma implantação SaaS em produção.
