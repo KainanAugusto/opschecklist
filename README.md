@@ -1,55 +1,104 @@
+> 🇧🇷 [Leia em português](README.pt-BR.md)
+
 # OpsChecklist
 
-> **In English** — OpsChecklist turns paper operational checklists (restaurants, hotels, clinics, workshops) into traceable execution: who did what, when, with photo evidence, and what failed. It is an offline-first PWA: answers are queued in IndexedDB and synced idempotently, so retries never create duplicates.
->
-> **Stack:** Next.js (PWA) · NestJS · PostgreSQL + Prisma · Redis + BullMQ · S3 · Stripe · Web Push · Turborepo/pnpm. Product, business-rule and architecture docs (in Portuguese) live in [`docs/`](docs/). Live demo: https://kainan.site/portfolio/opschecklist/
+**Offline-first checklists for businesses that run the same procedures every shift** (restaurants, hotels, clinics, auto shops, factories). It replaces the paper checklist with a traceable record: who did what, when, with photo evidence, and what failed.
 
+- **Live demo:** https://kainan.site/portfolio/opschecklist/
+- **Case study:** https://kainan.site/projects/opschecklist
 
-**Checklists operacionais digitais para negócios com procedimentos repetitivos** — restaurantes, hotéis, clínicas, oficinas e fábricas. Substitui o checklist de papel por execução rastreável: quem fez, quando, com foto, e o que falhou.
+![OpsChecklist screenshot](docs/screenshot.webp)
 
-> Status: **Implementação em andamento** — API, interface do operador, sincronização offline e testes implementados. A demonstração pública usa dados locais e não representa uma implantação SaaS em produção.
-> Decisão de produto tomada em 2026-07-10 após análise comparativa de 10 candidatos (ver doc 00).
+> **Status: in progress.** The API, the operator UI, offline sync and tests are implemented. The public demo is a showcase, not a production SaaS deployment. The product was chosen on 2026-07-10 after comparing 10 candidate ideas (see doc 00).
 
-## A tese em uma frase
+## What it does
 
-Todo turno de todo restaurante/hotel/fábrica do mundo executa checklists em papel que ninguém audita; um PWA offline-first a US$29–49/mês torna isso rastreável — e o negócio nunca cancela depois de implantar, porque o sistema vira o registro operacional da empresa.
+- Operators fill out checklists on a phone or tablet, with or without a connection. Answers are queued locally and synced later.
+- Each completed run records who did it, when, photo evidence, and which items failed.
+- The thesis: every shift at restaurants, hotels and factories runs on paper checklists nobody audits. An offline-first PWA at US$29–49/month makes that traceable, and once it is in place it becomes the company's operational record, so customers have little reason to cancel.
 
-## Documentação
+## Engineering highlights
 
-| # | Documento | Conteúdo |
-|---|-----------|----------|
-| 00 | [Análise e decisão](docs/00-analise-e-decisao.md) | Avaliação dos 10 candidatos, matriz de pontuação, racional da escolha |
-| 01 | [Visão do produto](docs/01-visao-do-produto.md) | Problema, personas, concorrência, posicionamento, pricing, métricas |
-| 02 | [Regras de negócio](docs/02-regras-de-negocio.md) | Regras numeradas (RN-xxx) por domínio — fonte da verdade funcional |
-| 03 | [Requisitos](docs/03-requisitos.md) | Épicos, user stories com critérios de aceite, requisitos não-funcionais |
-| 04 | [Modelo de dados](docs/04-modelo-de-dados.md) | ERD, tabelas, índices, multi-tenancy, auditoria |
-| 05 | [Arquitetura](docs/05-arquitetura.md) | Stack, monorepo, sincronização offline, infra, segurança/LGPD |
-| 06 | [API](docs/06-api.md) | Convenções REST, endpoints por recurso, protocolo de sync |
-| 07 | [Design & frontend](docs/07-design-frontend.md) | Direção visual, tokens, telas-chave, UX offline, acessibilidade |
-| 08 | [Plano de entrega](docs/08-plano-de-entrega.md) | Fases, sprints, DoR/DoD, registro de riscos, critérios de lançamento |
-| 09 | [Go-to-market](docs/09-go-to-market.md) | Funil, ferramenta gratuita, SEO programático, lançamento, metas |
-| 10 | [Estratégia de plataforma](docs/10-estrategia-plataforma.md) | Web vs Mobile vs Híbrido; decisão Web + Android (PWA), iOS fora do MVP, gatilho para nativo |
+- **Offline-first PWA, Web + Android.** iOS is deliberately out of scope for the MVP. Dropping it unlocks the full Chrome/Android PWA stack (Background Sync, Web Push) from a single codebase with no app store review. The trade-off analysis is in [doc 10](docs/10-estrategia-plataforma.md).
+- **Idempotent sync with a custom mutation queue.** Every client write is a mutation with a client-generated UUID, stored in IndexedDB and flushed in order. Replaying the same mutation returns the original result instead of applying it again, so network retries never create duplicates. A CRDT or a hosted sync service was rejected: the domain is mostly append-only with rare conflicts, and a paid sync service would break the zero-cost goal.
+- **Five conflict scenarios defined and testable**, such as two operators completing the same run offline, or a run expiring while the operator was offline ([doc 05 §6](docs/05-arquitetura.md)).
+- **Admin features are never offline.** Templates, schedules, users and billing stay online-only, which cuts most of the conflict surface.
+- **No paid third-party APIs** beyond infrastructure and Stripe.
+- **Public demo built on the real sync code.** The `/demo` route lets you answer a checklist, finish it with a signature, reload the page, sync, and resend the confirmation without duplicating IDs. It uses the same `SyncQueue` as the operator app, with IndexedDB in a separate database (`opsck-public-live-v2`). An isolated public API confirms and stores answers in SQLite, with per-visitor sessions and idempotent resends. The signature stays on the device.
 
-## Ordem de leitura sugerida
+## Tech stack
 
-1. **Para entender o porquê:** 00 → 01 → 10
-2. **Para desenvolver:** 02 → 03 → 04 → 05 → 06 → 07
-3. **Para planejar/executar:** 08 → 09
+Next.js 15 (App Router, PWA) · NestJS · PostgreSQL + Prisma · Redis + BullMQ · S3 (photos) · Stripe · Web Push (VAPID) · Turborepo/pnpm
 
-## Stack (resumo)
+## Architecture
 
-Next.js 15 (App Router, **PWA — alvo Web + Android; iOS fora de escopo no MVP**) · NestJS · PostgreSQL + Prisma · Redis + BullMQ · S3 (fotos) · Stripe · Web Push (VAPID) · Turborepo/pnpm. **Zero APIs pagas de terceiros** além de infra e Stripe.
+pnpm monorepo managed with Turborepo:
 
-## Demonstração pública
+```
+apps/api          NestJS — REST, workers, webhooks (doc 05 §3)
+apps/web          Next.js 15 — PWA + public site (doc 05 §4)
+packages/shared   Zod + pure rules (source of truth for JSONB shapes)
+packages/ui       Design system (doc 07)
+packages/config   Shared ESLint/tsconfig
+```
 
-A rota `/demo` permite responder um checklist, concluir com assinatura, recarregar a página, sincronizar e reenviar a confirmação sem duplicar seus IDs. Usa a mesma `SyncQueue` do operador e IndexedDB em um banco separado (`opsck-public-live-v2`). Uma API pública isolada confirma e persiste as respostas em SQLite, com sessões individuais e reenvio idempotente. A assinatura permanece no aparelho.
+The full architecture, including a diagram, the sync protocol and the decision records, is in [docs/05-arquitetura.md](docs/05-arquitetura.md).
 
-O controle de conexão é demonstrativo. Na exportação estática do portfólio, `NEXT_PUBLIC_OPS_DEMO=true` habilita um service worker restrito a `/portfolio/opschecklist/`; o script de exportação precacheia o shell e os assets dessa demonstração. O reset afeta apenas seu banco demonstrativo.
+## Running locally
 
-Exportar apenas as páginas públicas e seus assets: `node scripts/export-demo.mjs /caminho/para/opschecklist`. O script usa uma cópia temporária, mantém a API e o banco de produção fora do export e não altera o app autenticado.
+Copy `apps/api/.env.example` to `apps/api/.env` before starting the API.
 
+```bash
+pnpm install                 # install the workspace
+pnpm infra:up                # start Postgres + Redis + Mailpit (docker-compose.dev.yml)
+pnpm db:migrate              # apply migrations (apps/api)
+pnpm db:seed                 # seed the public library
+pnpm dev                     # start api (:3333) and web (:3000) via turbo
+pnpm build | lint | typecheck | test   # all via turbo
+```
 
-### Demonstração pública online
+### Exporting the public demo
 
-A demonstração usa persistência e confirmação reais com isolamento por sessão e
-reenvio idempotente. Veja [operação e regras](docs/14-public-live-demo.md).
+The connection toggle in the demo is simulated. In the static portfolio export, `NEXT_PUBLIC_OPS_DEMO=true` enables a service worker scoped to `/portfolio/opschecklist/`, and the export script precaches the demo's shell and assets. Resetting the demo only affects your own demo database.
+
+To export only the public pages and their assets:
+
+```bash
+node scripts/export-demo.mjs /path/to/opschecklist
+```
+
+The script works on a temporary copy, keeps the production API and database out of the export, and does not change the authenticated app. Operation and rules for the live demo: [docs/14-public-live-demo.md](docs/14-public-live-demo.md).
+
+## Tests
+
+```bash
+pnpm test               # all workspace tests via turbo
+pnpm test:public-api    # public demo API tests
+```
+
+CI requires `lint`, `typecheck`, `test` and `build` to pass before merge (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## Docs
+
+Product, business-rule and architecture docs live in [`docs/`](docs/) and are written in Portuguese.
+
+| # | Document | Contents |
+|---|----------|----------|
+| 00 | [Analysis and decision](docs/00-analise-e-decisao.md) | Evaluation of the 10 candidates, scoring matrix, rationale for the choice |
+| 01 | [Product vision](docs/01-visao-do-produto.md) | Problem, personas, competition, positioning, pricing, metrics |
+| 02 | [Business rules](docs/02-regras-de-negocio.md) | Numbered rules (RN-xxx) by domain, the functional source of truth |
+| 03 | [Requirements](docs/03-requisitos.md) | Epics, user stories with acceptance criteria, non-functional requirements |
+| 04 | [Data model](docs/04-modelo-de-dados.md) | ERD, tables, indexes, multi-tenancy, auditing |
+| 05 | [Architecture](docs/05-arquitetura.md) | Stack, monorepo, offline sync, infrastructure, security/LGPD |
+| 06 | [API](docs/06-api.md) | REST conventions, endpoints by resource, sync protocol |
+| 07 | [Design & frontend](docs/07-design-frontend.md) | Visual direction, tokens, key screens, offline UX, accessibility |
+| 08 | [Delivery plan](docs/08-plano-de-entrega.md) | Phases, sprints, DoR/DoD, risk register, launch criteria |
+| 09 | [Go-to-market](docs/09-go-to-market.md) | Funnel, free tool, programmatic SEO, launch, targets |
+| 10 | [Platform strategy](docs/10-estrategia-plataforma.md) | Web vs. mobile vs. hybrid; Web + Android (PWA), iOS out of the MVP, trigger for going native |
+| 14 | [Public live demo](docs/14-public-live-demo.md) | Operation and rules for the public demo |
+
+Suggested reading order:
+
+1. **To understand the why:** 00 → 01 → 10
+2. **To build:** 02 → 03 → 04 → 05 → 06 → 07
+3. **To plan and execute:** 08 → 09
