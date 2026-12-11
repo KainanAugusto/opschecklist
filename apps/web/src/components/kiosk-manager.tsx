@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ const statusTone: Record<KioskDevice['status'], PillTone> = {
 };
 
 const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }).format(
+  new Intl.DateTimeFormat(appLocale(), { day: '2-digit', month: '2-digit', year: '2-digit' }).format(
     new Date(iso),
   );
 

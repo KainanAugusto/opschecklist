@@ -90,7 +90,7 @@ export function PhotoCapture({
               <img
                 key={photo.key}
                 src={photo.url}
-                alt="Captura"
+                alt={t('photoCaptureAlt')}
                 className="aspect-square rounded-folha object-cover shadow-folha"
               />
             ))}

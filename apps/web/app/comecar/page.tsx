@@ -321,7 +321,7 @@ export default function ComecarPage() {
                     <button
                       onClick={() => delSector.mutate(s.id)}
                       className="text-aco hover:text-reprova"
-                      aria-label="remover"
+                      aria-label={t('removeSector')}
                     >
                       ×
                     </button>

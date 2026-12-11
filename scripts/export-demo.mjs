@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const destination = resolve(process.argv[2] ?? join(repo, '.demo-export'));
-if (destination === repo || repo.startsWith(`${destination}/`)) throw new Error('Destino de exportação inválido');
+if (destination === repo || repo.startsWith(`${destination}/`)) throw new Error('Invalid export destination');
 const workspace = mkdtempSync(join(tmpdir(), 'opsck-demo-'));
 const web = join(workspace, 'apps/web');
 const prefix = '/portfolio/opschecklist';
@@ -30,7 +30,7 @@ try {
     .replace('href="/gerador"', `href="${prefix}/demo/"`)
     .replace("{t('cta')}", "{t('demo')}")
     .replace('href="/checklists"', 'href="/projects/opschecklist"')
-    .replace("{t('secondary')}", 'Ver estudo de caso')
+    .replace("{t('secondary')}", 'View case study')
     .replace(/\s*<Link href="\/demo"[^>]*>\{t\('demo'\)\}<\/Link>/, '')
     .replace("import Link from 'next/link';\n", ''));
   writeFileSync(join(web, 'next.config.ts'), `import type { NextConfig } from 'next';
@@ -60,5 +60,5 @@ self.addEventListener('fetch',e=>{
 });
 `);
   cpSync(output, destination, { recursive: true });
-  console.log(`Export público pronto: ${destination}`);
+  console.log(`Public export ready: ${destination}`);
 } finally { rmSync(workspace, { recursive: true, force: true }); }

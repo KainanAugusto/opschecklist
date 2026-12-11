@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -34,7 +35,7 @@ const KNOWN_EVENTS = new Set([
 ]);
 
 const dt = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(
+  new Intl.DateTimeFormat(appLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
   );
 

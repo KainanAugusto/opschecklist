@@ -66,7 +66,7 @@ export function ChecklistPreview({ name, items }: { name: string; items: EditorI
                 <span className="text-sm font-medium text-tinta">
                   {i + 1}. {it.label || '—'}
                 </span>
-                {it.critical ? <PillStatus tone="reprova">crítico</PillStatus> : null}
+                {it.critical ? <PillStatus tone="reprova">{t('criticalBadge')}</PillStatus> : null}
               </div>
               <TypePreview item={it} />
             </li>

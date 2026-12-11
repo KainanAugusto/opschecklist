@@ -12,7 +12,10 @@
     "sampleStatusOk": "on time",
     "sampleStatusLate": "overdue",
     "sampleStatusMissed": "missed",
-    "demo": "Try a sample shift"
+    "demo": "Try a sample shift",
+    "sampleItemKitchen": "Kitchen opening",
+    "sampleItemColdRooms": "Cold rooms",
+    "sampleItemPpe": "PPE inspection"
   },
   "login": {
     "title": "Sign in",
@@ -30,7 +33,9 @@
     "dashboard": "Dashboard",
     "reports": "Reports",
     "plan": "Plan",
-    "account": "Account"
+    "account": "Account",
+    "notifications": "Notifications",
+    "language": "Language"
   },
   "team": {
     "title": "Team",
@@ -126,7 +131,8 @@
     "previewYes": "YES",
     "previewNo": "NO",
     "previewPhoto": "Take photo",
-    "previewNa": "N/A"
+    "previewNa": "N/A",
+    "criticalBadge": "critical"
   },
   "publish": {
     "title": "Publish",
@@ -175,7 +181,18 @@
     "previewEmpty": "No occurrences in the range.",
     "save": "Save schedule",
     "saving": "Saving…",
-    "saveError": "Could not save. Review the fields."
+    "saveError": "Could not save. Review the fields.",
+    "weekdayShort": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "defaultOccurrence": "Single shift",
+    "fallbackOccurrence": "Occurrence"
   },
   "queue": {
     "title": "Shift queue",
@@ -242,7 +259,8 @@
     "signHere": "Sign to complete",
     "signClear": "Clear",
     "signCancel": "Back",
-    "signAndComplete": "Sign and complete"
+    "signAndComplete": "Sign and complete",
+    "photoCaptureAlt": "Capture"
   },
   "adhoc": {
     "back": "← Queue",
@@ -551,7 +569,8 @@
     "cardStepsDone": "{done}/{total} steps",
     "cardContinue": "Continue",
     "cardDismiss": "Dismiss",
-    "activatedBadge": "Operation activated ✓"
+    "activatedBadge": "Operation activated ✓",
+    "removeSector": "remove"
   },
   "generator": {
     "title": "Free checklist generator",
@@ -602,7 +621,16 @@
     "createFree": "Create free account",
     "whatIncludes": "What this checklist includes",
     "segmentLabel": "Segment",
-    "relatedTitle": "Other templates"
+    "relatedTitle": "Other templates",
+    "metaIndexTitle": "Operational checklist templates | OpsChecklist",
+    "metaIndexDescription": "Ready-made checklist templates by segment (restaurant, hotel, clinic and more). Use them free, download as PDF or import into your account.",
+    "notFoundTitle": "Template not found | OpsChecklist",
+    "critical": "critical",
+    "typeYesNo": "Yes / No",
+    "typeNumber": "Numeric value",
+    "typeChoice": "Multiple choice",
+    "typeText": "Free text",
+    "typePhoto": "Photo"
   },
   "account": {
     "title": "Account & data",
@@ -679,5 +707,10 @@
     "privacy": "Answers and confirmation IDs are retained for 7 days. Your signature stays on this device.",
     "download": "Download receipt",
     "stages": "Check → Sign → Confirm"
+  },
+  "meta": {
+    "title": "OpsChecklist — operational checklists with proof of execution",
+    "description": "Replaces the paper checklist with traceable execution: who did it, when, with a photo, and what failed. Offline-first PWA.",
+    "manifestDescription": "Operational checklists with proof of execution. Offline-first."
   }
 }

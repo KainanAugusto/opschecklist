@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -59,7 +60,7 @@ interface Me {
 const resultTone: Record<string, PillTone> = { pass: 'conforme', fail: 'reprova', na: 'neutro' };
 
 const dt = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', {
+  new Intl.DateTimeFormat(appLocale(), {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

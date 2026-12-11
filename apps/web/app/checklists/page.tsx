@@ -12,12 +12,14 @@ interface TemplateRow {
   itemCount: number;
 }
 
-export const metadata: Metadata = {
-  title: 'Modelos de checklist operacional | OpsChecklist',
-  description:
-    'Modelos prontos de checklist por segmento (restaurante, hotel, clínica e mais). Use grátis, baixe em PDF ou importe para sua conta.',
-  alternates: { canonical: '/checklists' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('seo');
+  return {
+    title: t('metaIndexTitle'),
+    description: t('metaIndexDescription'),
+    alternates: { canonical: '/checklists' },
+  };
+}
 
 /** Página SEO índice (S09.2, RN-K03): HTML completo, indexável, por segmento. */
 export default async function ChecklistsIndex() {

@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ const statusTone: Record<string, PillTone> = {
 };
 
 const day = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(
+  new Intl.DateTimeFormat(appLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
   );
 

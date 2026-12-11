@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,7 +40,7 @@ const statusTone: Record<AccountStatus, PillTone> = {
   archived: 'reprova',
 };
 const day = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(iso));
+  new Intl.DateTimeFormat(appLocale(), { dateStyle: 'medium' }).format(new Date(iso));
 
 export default function PlanoPage() {
   const t = useTranslations('plan');

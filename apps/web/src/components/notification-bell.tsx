@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { apiFetch } from '@/lib/api';
 
 /**
@@ -9,6 +10,7 @@ import { apiFetch } from '@/lib/api';
  * Faz polling leve (30s) — a central é a fonte da verdade; o push é o empurrão.
  */
 export function NotificationBell({ token }: { token: string | null }) {
+  const t = useTranslations('nav');
   const q = useQuery({
     queryKey: ['notifications-unread'],
     enabled: !!token,
@@ -20,7 +22,7 @@ export function NotificationBell({ token }: { token: string | null }) {
   return (
     <Link
       href="/notificacoes"
-      aria-label="Notificações"
+      aria-label={t('notifications')}
       className="relative rounded-folha border border-aco/30 px-3 py-1.5 text-sm text-tinta hover:bg-loza"
     >
       🔔

@@ -12,7 +12,10 @@
     "sampleStatusOk": "no prazo",
     "sampleStatusLate": "atrasada",
     "sampleStatusMissed": "perdida",
-    "demo": "Experimentar turno demonstrativo"
+    "demo": "Experimentar turno demonstrativo",
+    "sampleItemKitchen": "Abertura da Cozinha",
+    "sampleItemColdRooms": "Câmaras Frias",
+    "sampleItemPpe": "Inspeção de EPI"
   },
   "login": {
     "title": "Entrar",
@@ -30,7 +33,9 @@
     "dashboard": "Painel",
     "reports": "Relatórios",
     "plan": "Plano",
-    "account": "Conta"
+    "account": "Conta",
+    "notifications": "Notificações",
+    "language": "Idioma"
   },
   "team": {
     "title": "Equipe",
@@ -126,7 +131,8 @@
     "previewYes": "SIM",
     "previewNo": "NÃO",
     "previewPhoto": "Tirar foto",
-    "previewNa": "N/A"
+    "previewNa": "N/A",
+    "criticalBadge": "crítico"
   },
   "publish": {
     "title": "Publicar",
@@ -175,7 +181,18 @@
     "previewEmpty": "Nenhuma ocorrência no período.",
     "save": "Salvar agendamento",
     "saving": "Salvando…",
-    "saveError": "Não foi possível salvar. Revise os campos."
+    "saveError": "Não foi possível salvar. Revise os campos.",
+    "weekdayShort": [
+      "Dom",
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sáb"
+    ],
+    "defaultOccurrence": "Turno único",
+    "fallbackOccurrence": "Ocorrência"
   },
   "queue": {
     "title": "Fila do turno",
@@ -242,7 +259,8 @@
     "signHere": "Assine para concluir",
     "signClear": "Limpar",
     "signCancel": "Voltar",
-    "signAndComplete": "Assinar e concluir"
+    "signAndComplete": "Assinar e concluir",
+    "photoCaptureAlt": "Captura"
   },
   "adhoc": {
     "back": "← Fila",
@@ -551,7 +569,8 @@
     "cardStepsDone": "{done}/{total} passos",
     "cardContinue": "Continuar",
     "cardDismiss": "Dispensar",
-    "activatedBadge": "Operação ativada ✓"
+    "activatedBadge": "Operação ativada ✓",
+    "removeSector": "remover"
   },
   "generator": {
     "title": "Gerador de checklist grátis",
@@ -602,7 +621,16 @@
     "createFree": "Criar conta grátis",
     "whatIncludes": "O que este checklist inclui",
     "segmentLabel": "Segmento",
-    "relatedTitle": "Outros modelos"
+    "relatedTitle": "Outros modelos",
+    "metaIndexTitle": "Modelos de checklist operacional | OpsChecklist",
+    "metaIndexDescription": "Modelos prontos de checklist por segmento (restaurante, hotel, clínica e mais). Use grátis, baixe em PDF ou importe para sua conta.",
+    "notFoundTitle": "Modelo não encontrado | OpsChecklist",
+    "critical": "crítico",
+    "typeYesNo": "Sim / Não",
+    "typeNumber": "Valor numérico",
+    "typeChoice": "Múltipla escolha",
+    "typeText": "Texto livre",
+    "typePhoto": "Foto"
   },
   "account": {
     "title": "Conta e dados",
@@ -679,5 +707,10 @@
     "privacy": "Respostas e IDs de confirmação são mantidos por 7 dias. A assinatura permanece neste aparelho.",
     "download": "Baixar comprovante",
     "stages": "Conferir → Assinar → Confirmar"
+  },
+  "meta": {
+    "title": "OpsChecklist — checklists operacionais com prova de execução",
+    "description": "Substitui o checklist de papel por execução rastreável: quem fez, quando, com foto, e o que falhou. PWA offline-first.",
+    "manifestDescription": "Checklists operacionais com prova de execução. Offline-first."
   }
 }

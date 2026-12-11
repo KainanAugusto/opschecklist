@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -31,7 +32,6 @@ interface OccInput {
   end: string;
 }
 
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const inputCls =
   'w-full rounded-folha border border-aco/40 bg-loza px-3 py-2 text-sm text-tinta outline-none focus:border-conforme focus:ring-2 focus:ring-conforme/30';
 
@@ -56,7 +56,7 @@ export function ScheduleForm({ token }: { token: string | null }) {
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [dayOfMonth, setDayOfMonth] = useState('1');
   const [occ, setOcc] = useState<OccInput[]>([
-    { key: crypto.randomUUID(), label: 'Turno único', start: '06:00', end: '09:00' },
+    { key: crypto.randomUUID(), label: t('defaultOccurrence'), start: '06:00', end: '09:00' },
   ]);
   const [tolerance, setTolerance] = useState('240');
   const [pauseText, setPauseText] = useState('');
@@ -73,7 +73,7 @@ export function ScheduleForm({ token }: { token: string | null }) {
     return {
       type,
       occurrences: occ.map((o) => ({
-        label: o.label.trim() || 'Ocorrência',
+        label: o.label.trim() || t('fallbackOccurrence'),
         window: { start: o.start, end: o.end },
       })),
       ...(type === 'weekly' ? { weekdays } : {}),
@@ -86,7 +86,7 @@ export function ScheduleForm({ token }: { token: string | null }) {
   }
 
   function fmt(iso: string) {
-    return new Intl.DateTimeFormat('pt-BR', {
+    return new Intl.DateTimeFormat(appLocale(), {
       timeZone: unitTz,
       dateStyle: 'short',
       timeStyle: 'short',
@@ -190,7 +190,7 @@ export function ScheduleForm({ token }: { token: string | null }) {
           <div className="text-sm">
             <span className="mb-1 block font-medium text-tinta">{t('weekdays')}</span>
             <div className="flex flex-wrap gap-2">
-              {WEEKDAYS.map((name, i) => {
+              {(t.raw('weekdayShort') as string[]).map((name, i) => {
                 const on = weekdays.includes(i);
                 return (
                   <button

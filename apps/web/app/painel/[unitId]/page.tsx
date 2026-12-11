@@ -1,5 +1,6 @@
 'use client';
 
+import { appLocale } from '@/lib/locale';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -46,7 +47,7 @@ const statusTone: Record<string, PillTone> = {
   scheduled: 'neutro',
 };
 const day = (iso: string) =>
-  new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(iso));
+  new Intl.DateTimeFormat(appLocale(), { day: '2-digit', month: '2-digit' }).format(new Date(iso));
 
 export default function PainelUnitPage() {
   const t = useTranslations('dashboard');

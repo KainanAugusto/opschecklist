@@ -44,15 +44,15 @@ export default async function Home() {
 
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex items-center justify-between">
-              <span>Abertura da Cozinha</span>
+              <span>{t('sampleItemKitchen')}</span>
               <PillStatus tone="conforme">✓ {t('sampleStatusOk')}</PillStatus>
             </li>
             <li className="flex items-center justify-between">
-              <span>Câmaras Frias</span>
+              <span>{t('sampleItemColdRooms')}</span>
               <PillStatus tone="janela">◷ {t('sampleStatusLate')}</PillStatus>
             </li>
             <li className="flex items-center justify-between">
-              <span>Inspeção de EPI</span>
+              <span>{t('sampleItemPpe')}</span>
               <PillStatus tone="reprova">✕ {t('sampleStatusMissed')}</PillStatus>
             </li>
           </ul>

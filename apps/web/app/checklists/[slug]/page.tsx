@@ -28,7 +28,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const t = await load(slug);
-  if (!t) return { title: 'Modelo não encontrado | OpsChecklist' };
+  if (!t) return { title: (await getTranslations('seo'))('notFoundTitle') };
   return {
     title: `${t.title} | OpsChecklist`,
     description: t.description,
@@ -37,12 +37,12 @@ export async function generateMetadata({
   };
 }
 
-const typeLabel: Record<string, string> = {
-  yes_no: 'Sim / Não',
-  number: 'Valor numérico',
-  choice: 'Múltipla escolha',
-  text: 'Texto livre',
-  photo: 'Foto',
+const typeLabelKey: Record<string, string> = {
+  yes_no: 'typeYesNo',
+  number: 'typeNumber',
+  choice: 'typeChoice',
+  text: 'typeText',
+  photo: 'typePhoto',
 };
 
 /** Página SEO de um modelo (S09.2, RN-K03): HTML completo + schema.org. */
@@ -113,12 +113,12 @@ export default async function ChecklistDetail({ params }: { params: Promise<{ sl
                 {it.label}
                 {it.critical ? (
                   <span className="ml-2 align-middle">
-                    <PillStatus tone="reprova">crítico</PillStatus>
+                    <PillStatus tone="reprova">{tr('critical')}</PillStatus>
                   </span>
                 ) : null}
               </span>
               <span className="whitespace-nowrap font-mono text-xs text-aco">
-                {typeLabel[it.type] ?? it.type}
+                {typeLabelKey[it.type] ? tr(typeLabelKey[it.type]!) : it.type}
               </span>
             </Folha>
           ))}

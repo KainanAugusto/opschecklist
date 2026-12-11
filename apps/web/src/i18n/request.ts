@@ -1,15 +1,19 @@
+import { cookies } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
+import { defaultLocale, isLocale, LOCALE_COOKIE, type AppLocale } from './locales';
 
 /**
- * Config de i18n (NFR-08). No scaffold usamos locale padrão pt-BR; o roteamento
- * por locale ([locale] + middleware) entra com a primeira story de web (E09).
- * O que importa desde já: 100% das strings externalizadas em messages/*.json.
+ * i18n config (NFR-08). English is the default; pt-BR is an explicit choice
+ * made through the language switcher, which stores it in the `NEXT_LOCALE`
+ * cookie. The static public demo export has no server to read cookies, so it
+ * is always English.
  */
-export const locales = ['pt-BR', 'en'] as const;
-export const defaultLocale = 'pt-BR';
-
 export default getRequestConfig(async () => {
-  const locale = defaultLocale;
+  let locale: AppLocale = defaultLocale;
+  if (process.env.NEXT_PUBLIC_OPS_DEMO !== 'true') {
+    const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
+    if (isLocale(saved)) locale = saved;
+  }
   return {
     locale,
     messages: (await import(`../../messages/${locale}.json`)).default,
