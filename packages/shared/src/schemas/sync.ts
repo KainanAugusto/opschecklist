@@ -49,7 +49,7 @@ export const photoPayload = z.object({
 export const syncMutation = z.object({
   client_uuid: z.string().uuid(), // chave de idempotência (doc 05 §6)
   kind: SyncMutationKind,
-  payload: z.record(z.unknown()), // refinado por kind com payloadSchemaForKind
+  payload: z.record(z.string(), z.unknown()), // refinado por kind com payloadSchemaForKind
   device_time: isoDateTime,
 });
 export type SyncMutation = z.infer<typeof syncMutation>;

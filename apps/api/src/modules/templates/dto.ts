@@ -11,7 +11,7 @@ const createItemSchema = z
     type: ItemType,
     label: z.string().trim().min(1).max(240),
     critical: z.boolean().default(false),
-    config: z.record(z.unknown()).default({}),
+    config: z.record(z.string(), z.unknown()).default({}),
   })
   .superRefine((item, ctx) => {
     const result = itemConfigSchemaFor(item.type).safeParse(item.config);
